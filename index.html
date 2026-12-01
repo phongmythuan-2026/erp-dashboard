@@ -1144,7 +1144,7 @@
                 <div class="flex flex-wrap items-start justify-between gap-3">
                     <div>
                         <h2 class="font-bold text-slate-900 text-base">Đồng bộ SQL Server → JSON (chạy nền GitHub)</h2>
-                        <p class="text-xs text-slate-500 mt-1">Công tắc chỉ điều khiển các lượt đồng bộ GitHub mới, không dừng lượt đang chạy hoặc lịch và thao tác tải SQL của Apps Script. GitHub cần được thiết lập riêng. Lịch được kiểm tra mỗi 30 phút và có thể chạy trễ (giờ Việt Nam).</p>
+                        <p class="text-xs text-slate-500 mt-1">Công tắc chỉ điều khiển các lượt đồng bộ GitHub mới, không dừng lượt đang chạy hoặc lịch và thao tác tải SQL của Apps Script. GitHub kiểm tra lịch mỗi 5 phút; giờ cấu hình tính theo giờ Việt Nam.</p>
                     </div>
                     <label class="flex items-center gap-2 text-sm font-semibold text-slate-700 whitespace-nowrap cursor-pointer">
                         <input id="syncEnabled" type="checkbox" class="w-5 h-5 accent-blue-600">
@@ -1201,6 +1201,21 @@
                             </div>
                         </div>
                     </div>
+                </div>
+                <div class="border-t border-slate-100 pt-3 space-y-2">
+                    <div class="flex flex-wrap items-end gap-3">
+                        <label class="text-xs font-semibold text-slate-600">Từ ngày LDATE
+                            <input id="syncBulkFromDate" type="date" class="block mt-1 px-2.5 py-1.5 border border-slate-300 rounded-lg bg-white font-normal">
+                        </label>
+                        <label class="text-xs font-semibold text-slate-600">Đến ngày LDATE
+                            <input id="syncBulkToDate" type="date" class="block mt-1 px-2.5 py-1.5 border border-slate-300 rounded-lg bg-white font-normal">
+                        </label>
+                        <button id="syncBulkLoadButton" type="button" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white rounded-lg text-sm font-semibold whitespace-nowrap">
+                            <i class="fa-solid fa-download mr-1"></i>Tải dữ liệu đã chọn
+                        </button>
+                        <span id="syncBulkLoadStatus" role="status" aria-live="polite" class="text-xs text-slate-500"></span>
+                    </div>
+                    <p class="text-xs text-slate-500">Tải các phân hệ đang chọn ở trên theo LDATE, tối đa 500 dòng mỗi lượt. Tồn kho là snapshot hiện tại nên không lọc theo khoảng ngày.</p>
                 </div>
                 <div class="flex items-center justify-between gap-3 border-t border-slate-100 pt-3">
                     <div id="syncStatus" class="text-xs text-slate-500"></div>
@@ -1847,6 +1862,7 @@
                     times.appendChild(syncTimeInput("12:00"));
                 });
                 document.getElementById("saveSyncButton").addEventListener("click", saveSyncSettings);
+                document.getElementById("syncBulkLoadButton").addEventListener("click", loadSelectedSyncDataFromSql);
             }
             try {
                 renderSyncSettings(await api("getSyncSettings", getSessionToken()));
@@ -1871,6 +1887,84 @@
                 reportDataError("Lỗi lưu cài đặt đồng bộ", error);
             } finally {
                 button.disabled = false;
+            }
+        }
+
+        const SYNC_DATA_LABELS = {
+            materials: "Danh mục vật tư",
+            departments: "Bộ phận",
+            sales_orders: "Xuất bán hàng",
+            sales_returns: "Hàng bán trả lại",
+            sales_order_bookings: "Đơn hàng bán",
+            purchase: "Đề xuất mua hàng",
+            purchase_orders: "Đơn hàng mua",
+            purchase_history: "Lịch sử mua hàng",
+            production: "Lệnh sản xuất",
+            usage_history: "Lịch sử sử dụng",
+            inventory: "Tồn kho"
+        };
+
+        async function loadSelectedSyncDataFromSql() {
+            if (!isAdmin()) return reportDataError("Không đủ quyền", new Error("Chỉ admin mới được tải dữ liệu từ SQL."));
+            const token = getSessionToken();
+            if (!token) return openAuthModal();
+
+            const from = getDateInput("syncBulkFromDate");
+            const to = getDateInput("syncBulkToDate");
+            if (!from || !to || from > to) {
+                return reportDataError("Khoảng ngày không hợp lệ", new Error("Vui lòng chọn Từ ngày/Đến ngày hợp lệ."));
+            }
+            const tables = [...document.querySelectorAll("#syncTables input:checked")].map(box => box.value);
+            if (!tables.length) {
+                return reportDataError("Chưa chọn dữ liệu", new Error("Hãy chọn ít nhất một phân hệ cần tải."));
+            }
+            const tableNames = tables.map(table => SYNC_DATA_LABELS[table] || table);
+            const inventoryNote = tables.includes("inventory")
+                ? "\n\nTồn kho sẽ được thay bằng snapshot hiện tại, không lọc theo khoảng ngày."
+                : "";
+            if (!confirm(`Tải ${tables.length} phân hệ theo LDATE từ ${from} đến ${to}?\n\n${tableNames.join(", ")}${inventoryNote}`)) return;
+
+            const button = document.getElementById("syncBulkLoadButton");
+            const status = document.getElementById("syncBulkLoadStatus");
+            const originalLabel = button.innerHTML;
+            button.disabled = true;
+            status.className = "text-xs text-slate-500";
+            let activeLabel = "";
+            let totalRows = 0;
+            try {
+                for (let index = 0; index < tables.length; index++) {
+                    const table = tables[index];
+                    activeLabel = SYNC_DATA_LABELS[table] || table;
+                    status.textContent = `Đang tải ${activeLabel} (${index + 1}/${tables.length})...`;
+                    const batchId = `${Date.now()}_${index}_${Math.random().toString(36).slice(2, 10)}`;
+                    const loadPage = offset =>
+                        api("refreshSelectedSyncData", token, table, from, to, offset, batchId);
+                    let firstPage = await loadPage(0);
+
+                    if (firstPage.needFull && table === "materials") {
+                        await readSqlPages(button,
+                            offset => api("refreshMaterials", token, "full", offset),
+                            "Đang nạp đầy đủ danh mục vật tư");
+                        firstPage = await loadPage(0);
+                        if (firstPage.needFull) throw new Error("Chưa nạp được đầy đủ danh mục vật tư từ SQL.");
+                    }
+
+                    const result = await readSqlPages(button, loadPage,
+                        `Đang tải ${activeLabel} (${index + 1}/${tables.length})`, firstPage);
+                    totalRows += result.rowCount;
+                }
+
+                await loadApplicationData();
+                status.textContent = `Hoàn tất ${tables.length} phân hệ, ${totalRows.toLocaleString("vi-VN")} dòng (${from} → ${to}).`;
+                status.className = "text-xs text-green-700";
+                showAppSuccess(status.textContent);
+            } catch (error) {
+                status.textContent = `Dừng tại ${activeLabel || "bước khởi tạo"}: ${error.message}`;
+                status.className = "text-xs text-red-600";
+                reportDataError("Lỗi tải dữ liệu SQL", error);
+            } finally {
+                button.disabled = false;
+                button.innerHTML = originalLabel;
             }
         }
 
