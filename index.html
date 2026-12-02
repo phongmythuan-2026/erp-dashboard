@@ -4500,7 +4500,7 @@
                 rows,
                 keyColumn: "ma_vt",
                 renderRow: row => `<tr data-usage-report-material-row="${esc(row.ma_vt)}" class="hover:bg-blue-50 transition cursor-pointer">
-                    <td class="p-3 whitespace-nowrap"><button type="button" data-usage-report-material="${esc(row.ma_vt)}" class="font-bold text-blue-600 hover:underline">${esc(row.ma_vt)}</button></td>
+                    <td class="p-3 whitespace-nowrap">${matLink(row.ma_vt, row.ma_vt, true)}</td>
                     <td class="p-3">${esc(row.ten_vt)}</td><td class="p-3 whitespace-nowrap">${esc(row.dvt)}</td>
                     <td class="p-3 text-right">${usageReportNumber(row.total)}</td><td class="p-3 text-right">${usageReportNumber(row.average)}</td>
                     ${periods.map(period => `<td class="p-3 text-right">${usageReportNumber(row[period])}</td>`).join("")}
@@ -4510,7 +4510,7 @@
             tbody.addEventListener("click", event => {
                 const target = event.target instanceof Element ? event.target.closest("[data-usage-report-material-row]") : null;
                 if (target && tbody.contains(target)) {
-                    toggleUsageReportDetail(target.dataset.usageReportMaterialRow, target.querySelector("button"));
+                    toggleUsageReportDetail(target.dataset.usageReportMaterialRow, target.querySelector("a"));
                 }
             });
             updateUsageReportFooter("usageReportMainHost", rows, periods);
@@ -4827,7 +4827,7 @@
                 rows,
                 keyColumn: "ma_vt",
                 renderRow: row => `<tr data-purchase-report-material-row="${esc(row.ma_vt)}" class="hover:bg-blue-50 transition cursor-pointer">
-                    <td class="p-3 whitespace-nowrap"><button type="button" data-purchase-report-material="${esc(row.ma_vt)}" class="font-bold text-blue-600 hover:underline">${esc(row.ma_vt)}</button></td>
+                    <td class="p-3 whitespace-nowrap">${matLink(row.ma_vt, row.ma_vt, true)}</td>
                     <td class="p-3">${esc(row.ten_vt)}</td><td class="p-3 whitespace-nowrap">${esc(row.dvt)}</td>
                     <td class="p-3 text-right">${formatPurchaseHistoryQuantity(row.total)}</td><td class="p-3 text-right">${usageReportNumber(row.average)}</td>
                     ${periods.map(period => purchaseReportPriceCell(row, period)).join("")}
@@ -4837,7 +4837,7 @@
             tbody.addEventListener("click", event => {
                 const target = event.target instanceof Element ? event.target.closest("[data-purchase-report-material-row]") : null;
                 if (target && tbody.contains(target)) {
-                    togglePurchaseReportDetail(target.dataset.purchaseReportMaterialRow, target.querySelector("button"));
+                    togglePurchaseReportDetail(target.dataset.purchaseReportMaterialRow, target.querySelector("a"));
                 }
             });
             updatePurchaseReportFooter("purchaseReportMainHost", rows, periods);
