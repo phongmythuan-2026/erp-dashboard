@@ -1106,7 +1106,7 @@
                     </label>
                     <input id="searchPurchaseReportInput" oninput="filterPurchaseReport()" type="search" placeholder="Tìm mã vật tư, tên vật tư, ĐVT..." disabled class="px-3 py-1.5 w-80 max-w-full border border-slate-300 rounded-lg disabled:bg-slate-100 focus:ring-2 focus:ring-blue-500 focus:outline-none">
                     <span id="purchaseReportStatus" role="status" class="text-[11px] text-slate-500">Báo cáo tự tải khi mở màn hình; có thể chọn ngày và bấm “Xem báo cáo”.</span>
-                    <span class="text-[11px] text-slate-500">Giá từng tháng là tổng giá trị mua VND / tổng số lượng; rê chuột để xem giá trị và số lượng.</span>
+                    <span class="text-[11px] text-slate-500">Giá tháng là tổng giá trị mua VND / tổng số lượng; SL mua hiển thị bên dưới giá.</span>
                 </div>
                 <div id="purchaseReportMainHost"></div>
             </div>
@@ -1394,7 +1394,7 @@
             <div class="flex items-center justify-between gap-3 px-4 py-3 border-b border-slate-200">
                 <div class="min-w-0">
                     <h3 id="purchaseReportDetailTitle" class="font-bold text-slate-900 text-sm truncate"></h3>
-                    <p class="text-xs text-slate-500">Giá mua bình quân theo nhà cung cấp và tháng; rê chuột lên giá để xem tổng giá trị và số lượng mua.</p>
+                    <p class="text-xs text-slate-500">Giá mua bình quân theo nhà cung cấp và tháng; SL mua hiển thị bên dưới giá.</p>
                 </div>
                 <div class="flex shrink-0 items-center gap-2">
                     <button id="exportPurchaseReportDetailButton" type="button" onclick="exportCurrentScreen('purchaseVendorReport')" class="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-semibold text-xs whitespace-nowrap">
@@ -4758,25 +4758,38 @@
                 total: totalQuantity,
                 average: purchaseReportPrice(totalAmount, totalQuantity)
             };
+            const quantities = {};
+            const amounts = {};
             periods.forEach(period => {
                 const quantity = rows.reduce((sum, row) => sum + Number(row[`${period}_quantity`] || 0), 0);
                 const amount = rows.reduce((sum, row) => sum + Number(row[`${period}_amount`] || 0), 0);
                 values[period] = purchaseReportPrice(amount, quantity);
+                quantities[period] = quantity;
+                amounts[period] = amount;
             });
             document.getElementById(hostId).querySelectorAll("[data-purchase-report-footer]").forEach(cell => {
                 const key = cell.dataset.purchaseReportFooter;
                 if (key === "label") return;
+                if (periods.includes(key)) {
+                    cell.innerHTML = purchaseReportPriceContent(values[key], quantities[key]);
+                    cell.title = `Giá mua: ${Number(amounts[key] || 0).toLocaleString("vi-VN")} VND / SL mua: ${formatPurchaseHistoryQuantity(Number(quantities[key] || 0))}`;
+                    return;
+                }
                 cell.textContent = Object.prototype.hasOwnProperty.call(values, key)
                     ? (key === "total" ? formatPurchaseHistoryQuantity(values[key]) : usageReportNumber(values[key]))
                     : "";
             });
         }
 
+        function purchaseReportPriceContent(price, quantity) {
+            return `<div>${usageReportNumber(price)}</div><div class="mt-0.5 text-[10px] italic font-normal text-slate-500">SL: ${formatPurchaseHistoryQuantity(Number(quantity || 0))}</div>`;
+        }
+
         function purchaseReportPriceCell(row, period) {
             const amount = row[`${period}_amount`];
             const quantity = row[`${period}_quantity`];
             const tooltip = `Giá mua: ${Number(amount || 0).toLocaleString("vi-VN")} VND / SL mua: ${formatPurchaseHistoryQuantity(Number(quantity || 0))}`;
-            return `<td class="p-3 text-right" title="${esc(tooltip)}">${usageReportNumber(row[period])}</td>`;
+            return `<td class="p-3 text-right" title="${esc(tooltip)}">${purchaseReportPriceContent(row[period], quantity)}</td>`;
         }
 
         function renderPurchaseReportMain(rows) {
