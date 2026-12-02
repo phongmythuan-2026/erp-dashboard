@@ -527,6 +527,12 @@ function biUsageMaterialMatches(row, filter) {
         .includes(searchableText(filter));
 }
 
+function biIsReworkUsageRow(row) {
+    const materialCode = String(row.ma_vt || "").trim().toUpperCase();
+    const productCode = String(row.ma_spct || "").trim().toUpperCase();
+    return Boolean(materialCode && productCode && materialCode === productCode);
+}
+
 function biPeriod(row, grain, dateField = "ngay_ct") {
     const date = String(row[dateField] || "").slice(0, 10);
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return "";
@@ -598,6 +604,7 @@ function biAggregate(rows, widget) {
     let invalid = 0;
     rows.forEach(row => {
         if (row.__salesReturn && (widget.measure === "orders" || widget.measure === "quantity")) return;
+        if (widget.measure === "usage" && biIsReworkUsageRow(row)) return;
         const [key, label, code = ""] = biDimension(row, widget.dimension);
         if (widget.measure === "usage"
             ? !biUsageMaterialMatches(row, widget.filter)
@@ -864,8 +871,10 @@ function biRenderUsageReport(content, widget, result, totalUsage, usageByPeriod,
             detailRows.set(key, detail);
         }
         if (!detail.name && row.ten_spct) detail.name = String(row.ten_spct).trim();
-        const usage = Number(row.sl_xuat);
-        if (Number.isFinite(usage)) detail.usageQuantity += usage;
+        if (!biIsReworkUsageRow(row)) {
+            const usage = Number(row.sl_xuat);
+            if (Number.isFinite(usage)) detail.usageQuantity += usage;
+        }
         const production = Number(row.so_luong_lsx);
         if (!Number.isFinite(production)) return;
         const productCode = String(row.ma_spct || "").trim() || ptn;
