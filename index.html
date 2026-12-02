@@ -2748,7 +2748,13 @@
             HNO01: "Sales HN",
             ROO01: "Sales Rooto"
         };
-        const businessGroupOf = r => String(r.ma_nhomkd || "").trim();
+        const businessGroupOf = r => {
+            const code = String(r.ma_nhomkd || "").trim();
+            const staff = String(r.ten_nvkd || "").trim().toLocaleUpperCase("vi");
+            const voucherDate = String(r.ngay_ct || "").slice(0, 10);
+            return staff === "LƯU THỊ PHIM TRÂM" && code === "HCM01" &&
+                voucherDate && voucherDate < "2026-06-30" ? "GCO01" : code;
+        };
         function businessGroupLabel(code) {
             if (!code) return "Chưa có nhóm kinh doanh";
             return Object.hasOwn(businessGroupNames, code) ? `${code} - ${businessGroupNames[code]}` : code;
@@ -4345,6 +4351,12 @@
             return (Number.isFinite(number) ? number : 0).toLocaleString("vi-VN", { maximumFractionDigits: 2 });
         }
 
+        function usageReportIsReworkRow(row) {
+            const materialCode = String(row.ma_vt || "").trim().toUpperCase();
+            const productCode = String(row.ma_spct || "").trim().toUpperCase();
+            return Boolean(materialCode && productCode && materialCode === productCode);
+        }
+
         function usageReportAggregateRows(groups, periods) {
             return [...groups.values()].map(group => {
                 const values = periods.map(period => Number(group[period] || 0));
@@ -4363,6 +4375,7 @@
             const groups = new Map();
             const periodSet = new Set(periods);
             rows.forEach(row => {
+                if (usageReportIsReworkRow(row)) return;
                 const code = String(row.ma_vt || "").trim();
                 const period = usageReportMonthOf(row);
                 const quantity = Number(row.sl_xuat);
@@ -4389,6 +4402,7 @@
             const periodSet = new Set(periods);
             rows.forEach(row => {
                 if (String(row.ma_vt || "").trim() !== materialCode) return;
+                if (usageReportIsReworkRow(row)) return;
                 const period = usageReportMonthOf(row);
                 const quantity = Number(row.sl_xuat);
                 if (!periodSet.has(period) || !Number.isFinite(quantity)) return;
@@ -6743,8 +6757,7 @@
                 pinButton.innerHTML = '<i class="fa-solid fa-thumbtack" aria-hidden="true"></i>';
                 pinButton.addEventListener("click", event => {
                     event.stopPropagation();
-                    if (s.pinnedColumns.has(i)) s.pinnedColumns.delete(i);
-                    else s.pinnedColumns.add(i);
+                    dtTogglePinnedColumn(s, i);
                     dtApplyColumnLayout(id);
                 });
                 th.appendChild(pinButton);
@@ -6787,6 +6800,12 @@
                 if (!s.widths) dtApplyColumnLayout(id);
             });
             s.resizeObserver.observe(wrap);
+        }
+
+        function dtTogglePinnedColumn(state, columnIndex) {
+            const pinnedThrough = state.pinnedColumns.has(columnIndex) ? columnIndex - 1 : columnIndex;
+            state.pinnedColumns.clear();
+            for (let index = 0; index <= pinnedThrough; index++) state.pinnedColumns.add(index);
         }
 
         function dtDestroy(id) {
