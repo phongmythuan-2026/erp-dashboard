@@ -4772,7 +4772,8 @@
                 if (key === "label") return;
                 if (periods.includes(key)) {
                     cell.innerHTML = purchaseReportPriceContent(values[key], quantities[key]);
-                    cell.title = `Giá mua: ${Number(amounts[key] || 0).toLocaleString("vi-VN")} VND / SL mua: ${formatPurchaseHistoryQuantity(Number(quantities[key] || 0))}`;
+                    cell.title = quantities[key] === 0 ? ""
+                        : `Giá trị mua: ${Number(amounts[key] || 0).toLocaleString("vi-VN")} VND / SL mua: ${formatPurchaseHistoryQuantity(Number(quantities[key] || 0))}`;
                     return;
                 }
                 cell.textContent = Object.prototype.hasOwnProperty.call(values, key)
@@ -4782,14 +4783,17 @@
         }
 
         function purchaseReportPriceContent(price, quantity) {
-            return `<div>${usageReportNumber(price)}</div><div class="mt-0.5 text-[10px] italic font-normal text-slate-500">SL: ${formatPurchaseHistoryQuantity(Number(quantity || 0))}</div>`;
+            const numericQuantity = Number(quantity);
+            if (!Number.isFinite(numericQuantity) || numericQuantity === 0) return "";
+            return `<div>${usageReportNumber(price)}</div><div class="mt-0.5 text-[11px] italic font-normal text-slate-500">SL: ${formatPurchaseHistoryQuantity(numericQuantity)}</div>`;
         }
 
         function purchaseReportPriceCell(row, period) {
             const amount = row[`${period}_amount`];
             const quantity = row[`${period}_quantity`];
-            const tooltip = `Giá mua: ${Number(amount || 0).toLocaleString("vi-VN")} VND / SL mua: ${formatPurchaseHistoryQuantity(Number(quantity || 0))}`;
-            return `<td class="p-3 text-right" title="${esc(tooltip)}">${purchaseReportPriceContent(row[period], quantity)}</td>`;
+            const tooltip = Number(quantity) === 0 ? ""
+                : `Giá trị mua: ${Number(amount || 0).toLocaleString("vi-VN")} VND / SL mua: ${formatPurchaseHistoryQuantity(Number(quantity || 0))}`;
+            return `<td class="p-3 text-right" ${tooltip ? `title="${esc(tooltip)}"` : ""}>${purchaseReportPriceContent(row[period], quantity)}</td>`;
         }
 
         function renderPurchaseReportMain(rows) {
