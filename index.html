@@ -590,7 +590,8 @@
                                 <th class="p-3">MÃ PTN</th><th class="p-3">NVKD</th>
                                 <th class="p-3 text-right">SỐ LƯỢNG</th><th class="p-3 text-right">DOANH THU THUẦN</th>
                                 <th class="p-3 text-right">CHIẾT KHẤU</th><th class="p-3 text-right">TRẢ LẠI</th>
-                                <th class="p-3 whitespace-nowrap">NGÀY TẠO</th><th class="p-3 whitespace-nowrap">NGÀY CẬP NHẬT</th>
+                                <th class="p-3 whitespace-nowrap">NGÀY TẠO (cdate)</th><th class="p-3 whitespace-nowrap">NGÀY CẬP NHẬT (ldate)</th>
+                                <th class="p-3 whitespace-nowrap">STT_REC</th><th class="p-3 whitespace-nowrap">STT_REC0</th>
                             </tr>
                         </thead>
                         <tbody id="dashboardSalesTableBody" class="divide-y divide-slate-100"></tbody>
@@ -601,7 +602,7 @@
                                 <td id="dashboardFootTotalRevenue" class="p-3 text-right text-blue-600">0 ₫</td>
                                 <td id="dashboardFootTotalCK" class="p-3 text-right text-emerald-600">0 ₫</td>
                                 <td id="dashboardFootTotalReturn" class="p-3 text-right text-red-500">0 ₫</td>
-                                <td></td><td></td>
+                                <td></td><td></td><td></td><td></td>
                             </tr>
                         </tfoot>
                     </table>
@@ -644,7 +645,8 @@
                                 <th class="p-3">MÃ PTN</th><th class="p-3">NVKD</th>
                                 <th class="p-3 text-right">SỐ LƯỢNG</th><th class="p-3 text-right">DOANH THU</th>
                                 <th class="p-3 text-right">CHIẾT KHẤU</th><th class="p-3 text-right">TRẢ LẠI</th>
-                                <th class="p-3 whitespace-nowrap">NGÀY TẠO</th><th class="p-3 whitespace-nowrap">NGÀY CẬP NHẬT</th>
+                                <th class="p-3 whitespace-nowrap">NGÀY TẠO (cdate)</th><th class="p-3 whitespace-nowrap">NGÀY CẬP NHẬT (ldate)</th>
+                                <th class="p-3 whitespace-nowrap">STT_REC</th><th class="p-3 whitespace-nowrap">STT_REC0</th>
                             </tr>
                         </thead>
                         <tbody id="tableBody" class="divide-y divide-slate-100"></tbody>
@@ -655,7 +657,7 @@
                                 <td id="footTotalRevenue" class="p-3 text-right text-blue-600">0 ₫</td>
                                 <td id="footTotalCK" class="p-3 text-right text-emerald-600">0 ₫</td>
                                 <td id="footTotalReturn" class="p-3 text-right text-red-500">0 ₫</td>
-                                <td></td><td></td>
+                                <td></td><td></td><td></td><td></td>
                             </tr>
                         </tfoot>
                     </table>
@@ -671,7 +673,8 @@
                                 <th class="p-3 text-right">SL ĐẶT</th><th class="p-3 text-right">SL ĐÃ XUẤT</th>
                                 <th class="p-3 text-right">SL CÒN</th><th class="p-3 text-right">SL HỦY</th>
                                 <th class="p-3">TRẠNG THÁI</th><th class="p-3">DUYỆT</th><th class="p-3">DIỄN GIẢI</th>
-                                <th class="p-3 whitespace-nowrap">NGÀY TẠO</th><th class="p-3 whitespace-nowrap">NGÀY CẬP NHẬT</th>
+                                <th class="p-3 whitespace-nowrap">NGÀY TẠO (cdate)</th><th class="p-3 whitespace-nowrap">NGÀY CẬP NHẬT (ldate)</th>
+                                <th class="p-3 whitespace-nowrap">STT_REC</th><th class="p-3 whitespace-nowrap">STT_REC0</th>
                             </tr>
                         </thead>
                         <tbody id="salesOrderTableBody" class="divide-y divide-slate-100"></tbody>
@@ -682,7 +685,7 @@
                                 <td id="salesOrderFootShipped" class="p-3 text-right">0</td>
                                 <td id="salesOrderFootRemaining" class="p-3 text-right">0</td>
                                 <td id="salesOrderFootCancelled" class="p-3 text-right">0</td>
-                                <td colspan="5"></td>
+                                <td colspan="7"></td>
                             </tr>
                         </tfoot>
                     </table>
@@ -762,6 +765,10 @@
                                 <th class="p-3">Diễn Giải</th>
                                 <th class="p-3">Ghi Chú</th>
                                 <th class="p-3 text-center">Trạng Thái</th>
+                                <th class="p-3 whitespace-nowrap">Ngày tạo (cdate)</th>
+                                <th class="p-3 whitespace-nowrap">Ngày cập nhật (ldate)</th>
+                                <th class="p-3 whitespace-nowrap">STT_REC</th>
+                                <th class="p-3 whitespace-nowrap">STT_REC0</th>
                             </tr>
                         </thead>
                         <tbody id="fullPurchaseTableBody" class="divide-y divide-slate-100">
@@ -827,6 +834,10 @@
                                 <th class="p-3">Mã kho</th><th class="p-3">Tên kho</th>
                                 <th class="p-3">Diễn giải</th><th class="p-3">Địa điểm giao</th>
                                 <th class="p-3">NV mua hàng</th>
+                                <th class="p-3 whitespace-nowrap">Ngày tạo (cdate)</th>
+                                <th class="p-3 whitespace-nowrap">Ngày cập nhật (ldate)</th>
+                                <th class="p-3 whitespace-nowrap">STT_REC</th>
+                                <th class="p-3 whitespace-nowrap">STT_REC0</th>
                             </tr>
                         </thead>
                         <tbody id="purchaseOrdersTableBody" class="divide-y divide-slate-100"></tbody>
@@ -883,7 +894,7 @@
                                 <th class="p-3">Mã kho</th><th class="p-3">Mã lô</th><th class="p-3">Mã nhà sản xuất</th>
                                 <th class="p-3">Số đơn hàng liên kết</th><th class="p-3">Mã NV mua hàng</th><th class="p-3">Tên NV mua hàng</th>
                                 <th class="p-3">Mã NT</th><th class="p-3 text-right">Tỷ giá</th>
-                                <th class="p-3">Ngày tạo</th><th class="p-3">Ngày sửa</th><th class="p-3">STT_REC</th><th class="p-3">STT_REC0</th>
+                                <th class="p-3">Ngày tạo (cdate)</th><th class="p-3">Ngày cập nhật (ldate)</th><th class="p-3">STT_REC</th><th class="p-3">STT_REC0</th>
                             </tr>
                         </thead>
                         <tbody id="purchaseHistoryTableBody" class="divide-y divide-slate-100"></tbody>
@@ -975,6 +986,10 @@
                                 <th class="p-3">Hình Thức SX</th>
                                 <th class="p-3">Mã Lô</th>
                                 <th class="p-3 text-center">Trạng Thái</th>
+                                <th class="p-3 whitespace-nowrap">Ngày tạo (cdate)</th>
+                                <th class="p-3 whitespace-nowrap">Ngày cập nhật (ldate)</th>
+                                <th class="p-3 whitespace-nowrap">STT_REC</th>
+                                <th class="p-3 whitespace-nowrap">STT_REC0</th>
                             </tr>
                         </thead>
                         <tbody id="productionTableBody" class="divide-y divide-slate-100"></tbody>
@@ -1027,7 +1042,7 @@
                                 <th class="p-3">Mã VT</th><th class="p-3" style="width: 200px; min-width: 200px">Tên vật tư</th><th class="p-3">ĐVT</th><th class="p-3 text-right">SL xuất</th>
                                 <th class="p-3" style="width: 220px; min-width: 220px">Diễn giải</th><th class="p-3">Mã lô</th><th class="p-3">Mã SPCT trong phiếu</th>
                                 <th class="p-3">Số LSX</th><th class="p-3">Mã SPCT</th><th class="p-3">Mã PTN</th><th class="p-3" style="width: 200px; min-width: 200px">Tên SPCT</th><th class="p-3">ĐVT LSX</th><th class="p-3 text-right">SL LSX</th><th class="p-3">Mã lô LSX</th>
-                                <th class="p-3">Mã đối tượng</th><th class="p-3" style="width: 220px; min-width: 220px">Tên đối tượng</th><th class="p-3">Ngày tạo</th><th class="p-3">Ngày sửa</th>
+                                <th class="p-3">Mã đối tượng</th><th class="p-3" style="width: 220px; min-width: 220px">Tên đối tượng</th><th class="p-3">Ngày tạo (cdate)</th><th class="p-3">Ngày cập nhật (ldate)</th>
                                 <th class="p-3">STT_REC LSX</th><th class="p-3">STT_REC0 LSX</th><th class="p-3">STT_REC</th><th class="p-3">STT_REC0</th>
                             </tr>
                         </thead>
@@ -1160,7 +1175,8 @@
                                 <th class="p-3">Nhóm Vật Tư chính</th>
                                 <th class="p-3">Nhóm Vật Tư 1</th>
                                 <th class="p-3">Mã & Tên Nhóm MSP</th>
-                                <th class="p-3">Cập nhật (ldate)</th>
+                                <th class="p-3">Ngày tạo (cdate)</th>
+                                <th class="p-3">Ngày cập nhật (ldate)</th>
                                 <th class="p-3">Mã nhóm vật tư chính</th>
                                 <th class="p-3">Mã nhóm vật tư 1</th>
                                 <th class="p-3">Mã nhóm MSP</th>
@@ -1334,7 +1350,7 @@
                 <div class="tbl-wrap rounded-xl border border-slate-200">
                     <table class="w-full text-left text-xs text-slate-700">
                         <thead class="bg-slate-50 uppercase text-[11px] font-bold text-slate-500 border-b border-slate-200">
-                            <tr><th class="px-2.5 py-1.5">#</th><th class="px-2.5 py-1.5">Mã VT</th><th class="px-2.5 py-1.5">Tên vật tư</th><th class="px-2.5 py-1.5">ĐVT</th><th class="px-2.5 py-1.5 text-right">Số lượng</th><th class="px-2.5 py-1.5">Diễn giải</th>                            <th class="px-2.5 py-1.5">Ghi chú</th><th class="px-2.5 py-1.5"></th></tr>
+                            <tr><th class="px-2.5 py-1.5">#</th><th class="px-2.5 py-1.5">Mã VT</th><th class="px-2.5 py-1.5">Tên vật tư</th><th class="px-2.5 py-1.5">ĐVT</th><th class="px-2.5 py-1.5 text-right">Số lượng</th><th class="px-2.5 py-1.5">Diễn giải</th><th class="px-2.5 py-1.5">Ghi chú</th><th class="px-2.5 py-1.5">cdate</th><th class="px-2.5 py-1.5">ldate</th><th class="px-2.5 py-1.5">STT_REC</th><th class="px-2.5 py-1.5">STT_REC0</th><th class="px-2.5 py-1.5"></th></tr>
                         </thead>
                         <tbody id="vmLines" class="divide-y divide-slate-100"></tbody>
                     </table>
@@ -1356,7 +1372,7 @@
                 <div class="tbl-wrap rounded-xl border border-slate-200">
                     <table class="w-full text-left text-xs text-slate-700">
                         <thead class="bg-slate-50 uppercase text-[11px] font-bold text-slate-500 border-b border-slate-200">
-                            <tr><th class="px-2.5 py-1.5">#</th><th class="px-2.5 py-1.5">Mã VT</th><th class="px-2.5 py-1.5">Tên vật tư</th><th class="px-2.5 py-1.5">ĐVT</th><th class="px-2.5 py-1.5 text-right">Số lượng</th><th class="px-2.5 py-1.5 text-right">SL thực tế</th><th class="px-2.5 py-1.5">Mã lô</th></tr>
+                            <tr><th class="px-2.5 py-1.5">#</th><th class="px-2.5 py-1.5">Mã VT</th><th class="px-2.5 py-1.5">Tên vật tư</th><th class="px-2.5 py-1.5">ĐVT</th><th class="px-2.5 py-1.5 text-right">Số lượng</th><th class="px-2.5 py-1.5 text-right">SL thực tế</th><th class="px-2.5 py-1.5">Mã lô</th><th class="px-2.5 py-1.5">cdate</th><th class="px-2.5 py-1.5">ldate</th><th class="px-2.5 py-1.5">STT_REC</th><th class="px-2.5 py-1.5">STT_REC0</th></tr>
                         </thead>
                         <tbody id="pmLines" class="divide-y divide-slate-100"></tbody>
                     </table>
@@ -1424,7 +1440,7 @@
                 <div class="tbl-wrap rounded-xl border border-slate-200">
                     <table class="w-full text-left text-xs text-slate-700">
                         <thead class="bg-slate-50 uppercase text-[11px] font-bold text-slate-500 border-b border-slate-200">
-                            <tr><th class="px-2.5 py-1.5">#</th><th class="px-2.5 py-1.5">Mã VT</th><th class="px-2.5 py-1.5">Tên vật tư</th><th class="px-2.5 py-1.5">ĐVT</th><th class="px-2.5 py-1.5 text-right">SL đặt</th><th class="px-2.5 py-1.5 text-right">Đã xuất</th><th class="px-2.5 py-1.5 text-right">Còn</th><th class="px-2.5 py-1.5 text-right">Hủy</th><th class="px-2.5 py-1.5">Diễn giải</th></tr>
+                            <tr><th class="px-2.5 py-1.5">#</th><th class="px-2.5 py-1.5">Mã VT</th><th class="px-2.5 py-1.5">Tên vật tư</th><th class="px-2.5 py-1.5">ĐVT</th><th class="px-2.5 py-1.5 text-right">SL đặt</th><th class="px-2.5 py-1.5 text-right">Đã xuất</th><th class="px-2.5 py-1.5 text-right">Còn</th><th class="px-2.5 py-1.5 text-right">Hủy</th><th class="px-2.5 py-1.5">Diễn giải</th><th class="px-2.5 py-1.5">cdate</th><th class="px-2.5 py-1.5">ldate</th><th class="px-2.5 py-1.5">STT_REC</th><th class="px-2.5 py-1.5">STT_REC0</th></tr>
                         </thead>
                         <tbody id="somLines" class="divide-y divide-slate-100"></tbody>
                     </table>
@@ -3116,10 +3132,12 @@
 
         dtInit("sales", {
             tbody: "tableBody",
+            defaultSort: (a, b) => String(b.ldate || "").localeCompare(String(a.ldate || ""))
+                || String(b.so_ct || "").localeCompare(String(a.so_ct || ""), "vi", { numeric: true }),
             cols: [r => r.so_ct, r => r.ngay_ct, r => r.ten_kh || r.ma_kh, r => r.ma_vt, r => r.ten_vt || r.ma_vt,
                    ptnOf, r => r.ten_nvkd || r.ma_nhomkd,
                    r => Number(r.so_luong || 0), revOf, r => Number(r.tien_ck || 0), r => Number(r.tien2_tra_lai || 0),
-                   r => r.cdate || "", r => r.ldate || ""],
+                   r => r.cdate || "", r => r.ldate || "", r => r.stt_rec || "", r => r.stt_rec0 || ""],
             row: r => `<tr class="hover:bg-slate-50 transition">
                     <td class="p-3 font-bold text-slate-900">${esc(r.so_ct)}</td>
                     <td class="p-3 text-slate-500 whitespace-nowrap">${esc(r.ngay_ct)}</td>
@@ -3134,16 +3152,20 @@
                     <td class="p-3 text-right text-red-500">${formatVND(r.tien2_tra_lai)}</td>
                     <td class="p-3 text-slate-500 whitespace-nowrap">${esc(r.cdate || "")}</td>
                     <td class="p-3 text-slate-500 whitespace-nowrap">${esc(r.ldate || "")}</td>
+                    <td class="p-3 text-slate-500 whitespace-nowrap">${esc(r.stt_rec || "")}</td>
+                    <td class="p-3 text-slate-500 whitespace-nowrap">${esc(r.stt_rec0 || "")}</td>
                 </tr>`
         });
 
         dtInit("salesOrders", {
             tbody: "salesOrderTableBody",
+            defaultSort: (a, b) => String(b.ldate || "").localeCompare(String(a.ldate || ""))
+                || String(b.so_ct || "").localeCompare(String(a.so_ct || ""), "vi", { numeric: true }),
             cols: [r => r.so_ct, r => r.ngay_ct, r => r.ngay_giao_hang, r => r.ten_kh || r.ma_kh,
                 r => r.ma_vt, r => r.ten_vt || r.ma_vt, ptnOf, r => r.ten_nvkd || r.ma_nvkd, r => Number(r.so_luong || 0),
                 r => Number(r.sl_so2 || 0), r => Number(r.sl_cl || 0), r => Number(r.sl_huy || 0),
                 r => r.ten_trang_thai || r.trang_thai, salesOrderApprovalLabel, r => r.dien_giai,
-                r => r.cdate || "", r => r.ldate || ""],
+                r => r.cdate || "", r => r.ldate || "", r => r.stt_rec || "", r => r.stt_rec0 || ""],
             row: r => `<tr data-stt-rec="${esc(r.stt_rec)}" data-so-ct="${esc(r.so_ct)}" class="hover:bg-blue-50 transition cursor-pointer">
                     <td class="p-3 font-bold text-slate-900">${esc(r.so_ct)}</td>
                     <td class="p-3 text-slate-500 whitespace-nowrap">${esc(r.ngay_ct)}</td>
@@ -3162,6 +3184,8 @@
                     <td class="p-3 text-slate-500">${esc(r.dien_giai)}</td>
                     <td class="p-3 text-slate-500 whitespace-nowrap">${esc(r.cdate || "")}</td>
                     <td class="p-3 text-slate-500 whitespace-nowrap">${esc(r.ldate || "")}</td>
+                    <td class="p-3 text-slate-500 whitespace-nowrap">${esc(r.stt_rec || "")}</td>
+                    <td class="p-3 text-slate-500 whitespace-nowrap">${esc(r.stt_rec0 || "")}</td>
                 </tr>`
         });
         document.getElementById("salesOrderTableBody").addEventListener("click", event => {
@@ -3173,7 +3197,8 @@
         dtInit("salesOrderLines", {
             tbody: "somLines",
             cols: [r => r._i, r => r.ma_vt, r => r.ten_vt, r => r.dvt, r => Number(r.so_luong || 0),
-                r => Number(r.sl_so2 || 0), r => Number(r.sl_cl || 0), r => Number(r.sl_huy || 0), r => r.dien_giai],
+                r => Number(r.sl_so2 || 0), r => Number(r.sl_cl || 0), r => Number(r.sl_huy || 0), r => r.dien_giai,
+                r => formatHistoryDateTime(r.cdate), r => formatHistoryDateTime(r.ldate), r => r.stt_rec, r => r.stt_rec0],
             row: r => `
                 <tr>
                     <td class="px-2.5 py-1.5 text-slate-400">${r._i}</td>
@@ -3185,6 +3210,10 @@
                     <td class="px-2.5 py-1.5 text-right">${formatSalesOrderQuantity(r.sl_cl)}</td>
                     <td class="px-2.5 py-1.5 text-right">${formatSalesOrderQuantity(r.sl_huy)}</td>
                     <td class="px-2.5 py-1.5 text-slate-600">${esc(r.dien_giai)}</td>
+                    <td class="px-2.5 py-1.5 whitespace-nowrap">${esc(formatHistoryDateTime(r.cdate))}</td>
+                    <td class="px-2.5 py-1.5 whitespace-nowrap">${esc(formatHistoryDateTime(r.ldate))}</td>
+                    <td class="px-2.5 py-1.5 whitespace-nowrap">${esc(r.stt_rec)}</td>
+                    <td class="px-2.5 py-1.5 whitespace-nowrap">${esc(r.stt_rec0)}</td>
                 </tr>`
         });
 
@@ -3270,11 +3299,14 @@
 
         dtInit("dashboardSales", {
             tbody: "dashboardSalesTableBody",
+            defaultSort: (a, b) => String(b.ldate || "").localeCompare(String(a.ldate || ""))
+                || String(b.so_ct || "").localeCompare(String(a.so_ct || ""), "vi", { numeric: true }),
             cols: [r => r.__salesReturn ? "Hàng bán trả lại" : "Xuất bán hàng", r => r.so_ct,
                 r => r.ngay_ct, r => r.ten_kh || r.ma_kh, r => r.ma_vt, r => r.ten_vt || r.ma_vt, ptnOf,
                 r => r.ten_nvkd || r.ma_nhomkd, r => Number(r.so_luong || 0), revOf,
                 r => r.__salesReturn ? Number(r.tien_ck_tra_lai || 0) : Number(r.tien_ck || 0) + Number(r.ck_ds || 0),
-                r => Number(r.tien2_tra_lai || 0), r => r.cdate || "", r => r.ldate || ""],
+                r => Number(r.tien2_tra_lai || 0), r => r.cdate || "", r => r.ldate || "",
+                r => r.stt_rec || "", r => r.stt_rec0 || ""],
             row: r => `<tr class="hover:bg-slate-50 transition">
                     <td class="p-3">${r.__salesReturn
                         ? '<span class="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-800">Hàng bán trả lại</span>'
@@ -3292,6 +3324,8 @@
                     <td class="p-3 text-right text-red-500">${formatVND(r.tien2_tra_lai)}</td>
                     <td class="p-3 text-slate-500 whitespace-nowrap">${esc(r.cdate || "")}</td>
                     <td class="p-3 text-slate-500 whitespace-nowrap">${esc(r.ldate || "")}</td>
+                    <td class="p-3 text-slate-500 whitespace-nowrap">${esc(r.stt_rec || "")}</td>
+                    <td class="p-3 text-slate-500 whitespace-nowrap">${esc(r.stt_rec0 || "")}</td>
                 </tr>`
         });
 
@@ -3955,10 +3989,17 @@
 
         dtInit("purchase", {
             tbody: "fullPurchaseTableBody",
+            defaultSort: (a, b) => String(b.ldate || "").localeCompare(String(a.ldate || ""))
+                || String(b.so_ct || "").localeCompare(String(a.so_ct || ""), "vi", { numeric: true })
+                || String(a.stt_rec0 || "").localeCompare(String(b.stt_rec0 || ""), "vi", { numeric: true }),
             cols: [r => r.so_ct, r => r.ngay_ct, r => r.ten_bp || r.ma_bp, r => r.fullname || r.ma_kh, r => r.muc_dich,
-                   r => r.ma_vt, r => r.ten_vt, r => r.dvt, r => Number(r.so_luong || 0), r => r.dien_giai, r => r.ghi_chu, r => Number(r.trang_thai)],
+                   r => r.ma_vt, r => r.ten_vt, r => r.dvt, r => Number(r.so_luong || 0), r => r.dien_giai, r => r.ghi_chu,
+                   r => Number(r.trang_thai), r => formatHistoryDateTime(r.cdate), r => formatHistoryDateTime(r.ldate),
+                   r => r.stt_rec || "", r => r.stt_rec0 || ""],
             exportCols: [r => r.so_ct, r => r.ngay_ct, r => r.ten_bp || r.ma_bp, r => r.fullname || r.ma_kh, r => r.muc_dich,
-                   r => r.ma_vt, r => r.ten_vt, r => r.dvt, r => Number(r.so_luong || 0), r => r.dien_giai, r => r.ghi_chu, r => purchaseStatusText(r.trang_thai)],
+                   r => r.ma_vt, r => r.ten_vt, r => r.dvt, r => Number(r.so_luong || 0), r => r.dien_giai, r => r.ghi_chu,
+                   r => purchaseStatusText(r.trang_thai), r => formatHistoryDateTime(r.cdate), r => formatHistoryDateTime(r.ldate),
+                   r => r.stt_rec || "", r => r.stt_rec0 || ""],
             row: r => `
                 <tr class="hover:bg-blue-50 transition cursor-pointer" onclick="openVoucher('${esc(r.so_ct).replace(/'/g, "\\'")}')">
                     <td class="px-2.5 py-2 font-bold text-blue-700 whitespace-nowrap">${esc(r.so_ct)}</td>
@@ -3973,6 +4014,10 @@
                     <td class="px-2.5 py-2 text-slate-600">${esc(r.dien_giai)}</td>
                     <td class="px-2.5 py-2 text-slate-500">${esc(r.ghi_chu)}</td>
                     <td class="px-2.5 py-2 text-center">${statusBadge(r.trang_thai)}</td>
+                    <td class="px-2.5 py-2 text-slate-500 whitespace-nowrap">${esc(formatHistoryDateTime(r.cdate))}</td>
+                    <td class="px-2.5 py-2 text-slate-500 whitespace-nowrap">${esc(formatHistoryDateTime(r.ldate))}</td>
+                    <td class="px-2.5 py-2 text-slate-500 whitespace-nowrap">${esc(r.stt_rec || "")}</td>
+                    <td class="px-2.5 py-2 text-slate-500 whitespace-nowrap">${esc(r.stt_rec0 || "")}</td>
                 </tr>`
         });
         function purchaseOrderUnitPriceVnd(row) {
@@ -4001,13 +4046,18 @@
 
         dtInit("purchaseOrders", {
             tbody: "purchaseOrdersTableBody",
+            defaultSort: (a, b) => String(b.ldate || "").localeCompare(String(a.ldate || ""))
+                || String(b.so_ct || "").localeCompare(String(a.so_ct || ""), "vi", { numeric: true })
+                || String(a.stt_rec0 || "").localeCompare(String(b.stt_rec0 || ""), "vi", { numeric: true }),
             cols: [
                 r => r.ngay_ct, r => r.so_ct, r => r.ma_kh, r => r.ten_kh,
                 r => r.ma_vt, r => r.ten_vt, r => r.dvt, r => Number(r.so_luong || 0),
                 r => Number(r.tien || 0), r => purchaseOrderPriceText(purchaseOrderUnitPriceVnd(r)),
                 r => purchaseOrderPriceText(purchaseOrderUnitPriceForeign(r)), r => r.ma_nt,
                 r => Number(r.ty_gia || 0), r => r.ma_nsx, r => r.ten_nsx, r => r.ma_kho,
-                r => r.ten_kho, r => r.dien_giai, r => r.dia_diem_gh, r => r.ten_nv_mh || r.ma_nv_mh
+                r => r.ten_kho, r => r.dien_giai, r => r.dia_diem_gh, r => r.ten_nv_mh || r.ma_nv_mh,
+                r => formatHistoryDateTime(r.cdate), r => formatHistoryDateTime(r.ldate),
+                r => r.stt_rec || "", r => r.stt_rec0 || ""
             ],
             exportCols: [
                 r => r.ngay_ct, r => r.so_ct, r => r.ma_kh, r => r.ten_kh,
@@ -4031,6 +4081,10 @@
                 <td class="p-3 whitespace-nowrap">${esc(r.ma_kho)}</td><td class="p-3">${esc(r.ten_kho)}</td>
                 <td class="p-3">${esc(r.dien_giai)}</td><td class="p-3">${esc(r.dia_diem_gh)}</td>
                 <td class="p-3 whitespace-nowrap">${esc(r.ten_nv_mh || r.ma_nv_mh)}</td>
+                <td class="p-3 whitespace-nowrap">${esc(formatHistoryDateTime(r.cdate))}</td>
+                <td class="p-3 whitespace-nowrap">${esc(formatHistoryDateTime(r.ldate))}</td>
+                <td class="p-3 whitespace-nowrap">${esc(r.stt_rec || "")}</td>
+                <td class="p-3 whitespace-nowrap">${esc(r.stt_rec0 || "")}</td>
             </tr>`
         });
 
@@ -4101,7 +4155,7 @@
 
         dtInit("purchaseHistory", {
             tbody: "purchaseHistoryTableBody",
-            defaultSort: (a, b) => String(b.ngay_ct || "").localeCompare(String(a.ngay_ct || ""))
+            defaultSort: (a, b) => String(b.ldate || "").localeCompare(String(a.ldate || ""))
                 || String(b.so_ct || "").localeCompare(String(a.so_ct || ""), "vi", { numeric: true })
                 || String(a.stt_rec0 || "").localeCompare(String(b.stt_rec0 || ""), "vi", { numeric: true }),
             cols: [
@@ -4148,7 +4202,9 @@
         });
         dtInit("voucher", {
             tbody: "vmLines",
-            cols: [r => r._i, r => r.ma_vt, r => r.ten_vt, r => r.dvt, r => Number(r.so_luong || 0), r => r.dien_giai, r => r.ghi_chu, r => ""],
+            cols: [r => r._i, r => r.ma_vt, r => r.ten_vt, r => r.dvt, r => Number(r.so_luong || 0),
+                r => r.dien_giai, r => r.ghi_chu, r => formatHistoryDateTime(r.cdate),
+                r => formatHistoryDateTime(r.ldate), r => r.stt_rec, r => r.stt_rec0, r => ""],
             row: r => {
                 const editing = editingLine === String(r.stt_rec0);
                 const inp = "w-full px-1.5 py-1 border border-slate-300 rounded text-xs";
@@ -4164,6 +4220,10 @@
                     <td class="px-2.5 py-1.5 text-right font-bold">${editing ? `<input id="vlQty" type="number" min="0" step="any" value="${esc(r.so_luong)}" class="${inp} w-24 text-right">` : Number(r.so_luong || 0).toLocaleString('vi-VN')}</td>
                     <td class="px-2.5 py-1.5 text-slate-600">${editing ? `<input id="vlNote" maxlength="500" value="${esc(r.dien_giai)}" class="${inp}">` : esc(r.dien_giai)}</td>
                     <td class="px-2.5 py-1.5 text-slate-500">${editing ? `<input id="vlRemark" maxlength="500" value="${esc(r.ghi_chu)}" class="${inp}">` : esc(r.ghi_chu)}</td>
+                    <td class="px-2.5 py-1.5 whitespace-nowrap">${esc(formatHistoryDateTime(r.cdate))}</td>
+                    <td class="px-2.5 py-1.5 whitespace-nowrap">${esc(formatHistoryDateTime(r.ldate))}</td>
+                    <td class="px-2.5 py-1.5 whitespace-nowrap">${esc(r.stt_rec)}</td>
+                    <td class="px-2.5 py-1.5 whitespace-nowrap">${esc(r.stt_rec0)}</td>
                     <td class="px-2.5 py-1.5 whitespace-nowrap">${ctl}</td>
                 </tr>`;
             }
@@ -5072,7 +5132,7 @@
 
         dtInit("usageHistory", {
             tbody: "usageHistoryTableBody",
-            defaultSort: (a, b) => String(b.ngay_ct || "").localeCompare(String(a.ngay_ct || ""))
+            defaultSort: (a, b) => String(b.ldate || "").localeCompare(String(a.ldate || ""))
                 || String(b.so_ct || "").localeCompare(String(a.so_ct || ""), "vi", { numeric: true })
                 || String(a.stt_rec0 || "").localeCompare(String(b.stt_rec0 || ""), "vi", { numeric: true }),
             cols: [
@@ -5096,15 +5156,18 @@
         });
         dtInit("production", {
             tbody: "productionTableBody",
-            defaultSort: (a, b) => String(b.ngay_ct || "").localeCompare(String(a.ngay_ct || ""))
+            defaultSort: (a, b) => String(b.ldate || "").localeCompare(String(a.ldate || ""))
                 || String(b.so_ct || "").localeCompare(String(a.so_ct || ""), "vi", { numeric: true })
                 || Number(a.stt_rec0 || 0) - Number(b.stt_rec0 || 0),
             cols: [r => r.so_ct, r => r.ngay_ct, r => r.ma_vt, r => r.ten_vt, r => r.dvt, r => Number(r.so_luong || 0),
                    r => Number(r.sl_thuc_te || 0), r => window.erpProductionRemaining(r), r => ptnOf(r), r => r.Hinh_thuc_sx,
-                   r => r.ma_lo, r => Number(r.trang_thai)],
+                   r => r.ma_lo, r => Number(r.trang_thai), r => formatHistoryDateTime(r.cdate), r => formatHistoryDateTime(r.ldate),
+                   r => r.stt_rec || "", r => r.stt_rec0 || ""],
             exportCols: [r => r.so_ct, r => r.ngay_ct, r => r.ma_vt, r => r.ten_vt, r => r.dvt, r => Number(r.so_luong || 0),
                    r => Number(r.sl_thuc_te || 0), r => window.erpProductionRemaining(r), r => ptnOf(r), r => r.Hinh_thuc_sx,
-                   r => r.ma_lo, r => r.ten_trang_thai || `Trạng thái ${r.trang_thai}`],
+                   r => r.ma_lo, r => r.ten_trang_thai || `Trạng thái ${r.trang_thai}`,
+                   r => formatHistoryDateTime(r.cdate), r => formatHistoryDateTime(r.ldate),
+                   r => r.stt_rec || "", r => r.stt_rec0 || ""],
             row: r => `
                 <tr class="hover:bg-blue-50 transition cursor-pointer" onclick="openProduction('${esc(r.so_ct).replace(/'/g, "\\'")}')">
                     <td class="px-2.5 py-2 font-bold text-blue-700 whitespace-nowrap">${esc(r.so_ct)}</td>
@@ -5119,11 +5182,17 @@
                     <td class="px-2.5 py-2 whitespace-nowrap">${esc(r.Hinh_thuc_sx)}</td>
                     <td class="px-2.5 py-2 text-slate-600 whitespace-nowrap">${esc(r.ma_lo)}</td>
                     <td class="px-2.5 py-2 text-center">${productionBadge(r)}</td>
+                    <td class="px-2.5 py-2 text-slate-500 whitespace-nowrap">${esc(formatHistoryDateTime(r.cdate))}</td>
+                    <td class="px-2.5 py-2 text-slate-500 whitespace-nowrap">${esc(formatHistoryDateTime(r.ldate))}</td>
+                    <td class="px-2.5 py-2 text-slate-500 whitespace-nowrap">${esc(r.stt_rec || "")}</td>
+                    <td class="px-2.5 py-2 text-slate-500 whitespace-nowrap">${esc(r.stt_rec0 || "")}</td>
                 </tr>`
         });
         dtInit("productionLines", {
             tbody: "pmLines",
-            cols: [r => r._i, r => r.ma_vt, r => r.ten_vt, r => r.dvt, r => Number(r.so_luong || 0), r => Number(r.sl_thuc_te || 0), r => r.ma_lo],
+            cols: [r => r._i, r => r.ma_vt, r => r.ten_vt, r => r.dvt, r => Number(r.so_luong || 0),
+                r => Number(r.sl_thuc_te || 0), r => r.ma_lo, r => formatHistoryDateTime(r.cdate),
+                r => formatHistoryDateTime(r.ldate), r => r.stt_rec, r => r.stt_rec0],
             row: r => `
                 <tr>
                     <td class="px-2.5 py-1.5 text-slate-400">${r._i}</td>
@@ -5133,6 +5202,10 @@
                     <td class="px-2.5 py-1.5 text-right font-bold">${Number(r.so_luong || 0).toLocaleString('vi-VN')}</td>
                     <td class="px-2.5 py-1.5 text-right">${Number(r.sl_thuc_te || 0).toLocaleString('vi-VN')}</td>
                     <td class="px-2.5 py-1.5 text-slate-600 whitespace-nowrap">${esc(r.ma_lo)}</td>
+                    <td class="px-2.5 py-1.5 whitespace-nowrap">${esc(formatHistoryDateTime(r.cdate))}</td>
+                    <td class="px-2.5 py-1.5 whitespace-nowrap">${esc(formatHistoryDateTime(r.ldate))}</td>
+                    <td class="px-2.5 py-1.5 whitespace-nowrap">${esc(r.stt_rec)}</td>
+                    <td class="px-2.5 py-1.5 whitespace-nowrap">${esc(r.stt_rec0)}</td>
                 </tr>`
         });
 
@@ -5267,7 +5340,8 @@
             tbody: "materialTableBody",
             defaultSort: (a, b) => String(b.ldate || "").localeCompare(String(a.ldate || ""))
                 || String(a.ma_vt || "").localeCompare(String(b.ma_vt || ""), "vi", { numeric: true }),
-            cols: [r => r.ma_vt, r => r.ten_vt, r => r.dvt, r => r.ten_nhvt || r.ma_nhvt, r => r.ten_nhvt1 || r.ma_nhvt1, r => r.ten_msp || r.ma_msp, r => r.ldate || "",
+            cols: [r => r.ma_vt, r => r.ten_vt, r => r.dvt, r => r.ten_nhvt || r.ma_nhvt, r => r.ten_nhvt1 || r.ma_nhvt1, r => r.ten_msp || r.ma_msp,
+                   r => formatHistoryDateTime(r.cdate), r => formatHistoryDateTime(r.ldate),
                    r => r.ma_nhvt, r => r.ma_nhvt1, r => r.ma_msp],
             row: r => `<tr class="hover:bg-blue-50 transition cursor-pointer" onclick="openMaterial('${esc(r.ma_vt).replace(/'/g, "\\'")}')">
                     <td class="p-3 font-bold text-blue-600">${esc(r.ma_vt)}</td>
@@ -5276,7 +5350,8 @@
                     <td class="p-3 text-slate-600">${esc(r.ten_nhvt || r.ma_nhvt)}</td>
                     <td class="p-3 text-slate-600">${esc(r.ten_nhvt1 || r.ma_nhvt1)}</td>
                     <td class="p-3 text-slate-500">${esc(r.ten_msp || r.ma_msp)}</td>
-                    <td class="p-3 text-slate-500 whitespace-nowrap">${esc(r.ldate)}</td>
+                    <td class="p-3 text-slate-500 whitespace-nowrap">${esc(formatHistoryDateTime(r.cdate))}</td>
+                    <td class="p-3 text-slate-500 whitespace-nowrap">${esc(formatHistoryDateTime(r.ldate))}</td>
                     <td class="p-3 text-slate-600">${esc(r.ma_nhvt)}</td>
                     <td class="p-3 text-slate-600">${esc(r.ma_nhvt1)}</td>
                     <td class="p-3 text-slate-600">${esc(r.ma_msp)}</td>
@@ -5674,7 +5749,7 @@
             ma_kh: "Mã nhà cung cấp",
             ten_kh: "Tên nhà cung cấp"
         };
-        const PRODUCTION_IMPORT_KEY_COLUMNS = ["stt_rec", "stt_rec0", "ma_ct", "so_ct", "ma_vt", "ma_lo"];
+        const PRODUCTION_IMPORT_KEY_COLUMNS = ["stt_rec", "stt_rec0"];
         const PRODUCTION_IMPORT_REQUIRED_COLUMNS = ["ngay_ct", "stt_rec", "stt_rec0", "ma_ct", "so_ct", "ma_vt"];
         const PRODUCTION_IMPORT_NUMBER_COLUMNS = new Set(["so_luong", "sl_thuc_te", "trang_thai"]);
         const PARTITION_IMPORT_CHUNK = 500;
