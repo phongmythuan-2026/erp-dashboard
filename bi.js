@@ -160,7 +160,7 @@ async function biLoadBoard() {
         if (generation !== biGeneration) return;
         if (!board || !Number.isInteger(board.revision) || !Array.isArray(board.widgets)) throw new Error("Bảng B.I trả về không hợp lệ.");
         if (!materials || materials.status !== "success" || !Array.isArray(materials.data)) throw new Error("Danh mục vật tư trả về không hợp lệ.");
-        biMaterials = Object.fromEntries(materials.data.map(material => [material.ma_vt, material]));
+        biMaterials = Object.fromEntries(materials.data.map(material => [String(material.ma_vt || "").trim(), material]));
         const originalFrom = board.from;
         const originalTo = board.to;
         const originalAutoTo = board.autoTo;
@@ -493,14 +493,23 @@ async function biSaveBoard() {
     }
 }
 
+function biMaterialForRow(row) {
+    const codes = [row.ma_ptn, ptnOf(row), row.ma_vt];
+    for (const value of codes) {
+        const code = String(value || "").trim();
+        if (code && biMaterials[code]) return biMaterials[code];
+    }
+    return null;
+}
+
 function biDimension(row, dimension) {
     switch (dimension) {
         case "month": return [String(row.ngay_ct || "").slice(0, 7), String(row.ngay_ct || "").slice(0, 7)];
         case "customer": return [String(row.ma_kh || row.ten_kh || ""), `${row.ten_kh || "(Chưa có tên khách hàng)"}${row.ma_kh ? ` — ${row.ma_kh}` : ""}`];
         case "staff": return [String(row.ten_nvkd || row.ma_nhomkd || ""), String(row.ten_nvkd || row.ma_nhomkd || "(Chưa có nhân viên)")];
         case "business": { const code = businessGroupOf(row); return [code, businessGroupLabel(code)]; }
-        case "category": { const m = biMaterials[row.ma_vt]; const label = m && (m.ten_nhvt || m.ma_nhvt) || "Chưa phân nhóm"; return [label, label, m && m.ma_nhvt || ""]; }
-        case "category1": { const m = biMaterials[row.ma_vt]; const label = m && (m.ten_nhvt1 || m.ma_nhvt1) || "Chưa phân nhóm"; return [label, label, m && m.ma_nhvt1 || ""]; }
+        case "category": { const m = biMaterialForRow(row); const label = m && (m.ten_nhvt || m.ma_nhvt) || "Chưa phân nhóm"; return [label, label, m && m.ma_nhvt || ""]; }
+        case "category1": { const m = biMaterialForRow(row); const label = m && (m.ten_nhvt1 || m.ma_nhvt1) || "Chưa phân nhóm"; return [label, label, m && m.ma_nhvt1 || ""]; }
         case "ptn": {
             const code = row.ma_spct !== undefined
                 ? String(row.ma_ptn || ptnOf({ ma_vt: row.ma_spct })).trim()
