@@ -24,7 +24,7 @@
         .tbl-wrap { max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
         .tbl-scroll { max-height: 65vh; overflow: auto; }
         #voucherModal .tbl-scroll { max-height: 48vh; }
-        #usageReportDetailModal .tbl-scroll { max-height: 48vh; }
+        #usageReportDetailModal .tbl-scroll, #purchaseReportDetailModal .tbl-scroll { max-height: 48vh; }
         .tbl-scroll thead th { position: sticky; top: 0; z-index: 2; background: #f8fafc; box-shadow: 0 1px 0 #e2e8f0; }
         .tbl-scroll tfoot td { position: sticky; bottom: 0; background: #f8fafc; box-shadow: 0 -1px 0 #cbd5e1; }
         .tbl-scroll .dt-pinned-cell { background-color: #fff; box-shadow: 1px 0 0 #e2e8f0; }
@@ -125,6 +125,9 @@
                         </button>
                         <button onclick="switchTab('purchase-history')" id="nav-purchase-history" class="w-full px-4 py-2.5 text-left text-sm text-slate-700 hover:bg-blue-50 flex items-center gap-2 whitespace-nowrap">
                             <i class="fa-solid fa-clock-rotate-left w-4"></i><span>Lịch sử mua hàng</span>
+                        </button>
+                        <button onclick="switchTab('purchase-report')" id="nav-purchase-report" class="w-full px-4 py-2.5 text-left text-sm text-slate-700 hover:bg-blue-50 flex items-center gap-2 whitespace-nowrap">
+                            <i class="fa-solid fa-chart-line w-4"></i><span>Báo cáo lịch sử mua hàng</span>
                         </button>
                     </div>
                 </div>
@@ -1076,6 +1079,39 @@
             </div>
         </div>
 
+        <div id="screen-purchase-report" class="space-y-6 hidden">
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-4">
+                <div class="flex flex-wrap items-center justify-between border-b border-slate-100 pb-3 gap-3">
+                    <div>
+                        <h2 class="font-bold text-slate-900 text-base flex items-center gap-2">
+                            <i class="fa-solid fa-chart-line text-blue-600"></i><span>Báo cáo lịch sử mua hàng</span>
+                        </h2>
+                        <p class="text-xs text-slate-500">Tổng hợp giá mua bình quân theo vật tư, tháng và nhà cung cấp từ dữ liệu lịch sử.</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button id="loadPurchaseReportButton" type="button" onclick="loadPurchaseReport()" class="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white rounded-lg font-semibold text-xs flex items-center gap-1.5">
+                            <i class="fa-solid fa-magnifying-glass-chart"></i><span>Xem báo cáo</span>
+                        </button>
+                        <button id="exportPurchaseReportButton" type="button" onclick="exportCurrentScreen('purchaseMaterialReport')" disabled class="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white rounded-lg font-semibold text-xs whitespace-nowrap">
+                            <i class="fa-solid fa-file-export mr-1"></i>Xuất báo cáo
+                        </button>
+                    </div>
+                </div>
+                <div class="flex flex-wrap items-center gap-2 text-xs">
+                    <label class="flex items-center gap-1.5 font-semibold text-slate-600">
+                        Từ <input type="date" id="purchaseReportFromDate" class="px-2.5 py-1.5 border border-slate-300 rounded-lg bg-white font-normal">
+                    </label>
+                    <label class="flex items-center gap-1.5 font-semibold text-slate-600">
+                        đến <input type="date" id="purchaseReportToDate" class="px-2.5 py-1.5 border border-slate-300 rounded-lg bg-white font-normal">
+                    </label>
+                    <input id="searchPurchaseReportInput" oninput="filterPurchaseReport()" type="search" placeholder="Tìm mã vật tư, tên vật tư, ĐVT..." disabled class="px-3 py-1.5 w-80 max-w-full border border-slate-300 rounded-lg disabled:bg-slate-100 focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                    <span id="purchaseReportStatus" role="status" class="text-[11px] text-slate-500">Báo cáo tự tải khi mở màn hình; có thể chọn ngày và bấm “Xem báo cáo”.</span>
+                    <span class="text-[11px] text-slate-500">Giá từng tháng là tổng giá trị mua VND / tổng số lượng; rê chuột để xem giá trị và số lượng.</span>
+                </div>
+                <div id="purchaseReportMainHost"></div>
+            </div>
+        </div>
+
         <!-- ================================================================= -->
         <!-- MÀN HÌNH 3: DANH MỤC VẬT TƯ                                       -->
         <!-- ================================================================= -->
@@ -1353,6 +1389,29 @@
         </div>
     </div>
 
+    <div id="purchaseReportDetailModal" class="fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-[60] hidden flex items-end sm:items-center justify-center sm:p-4" role="dialog" aria-modal="true" aria-labelledby="purchaseReportDetailTitle" onclick="if(event.target===this)closePurchaseReportDetailModal()" onkeydown="if(event.key==='Escape')closePurchaseReportDetailModal()">
+        <div class="bg-white w-full sm:max-w-6xl max-h-[92vh] rounded-t-2xl sm:rounded-2xl shadow-2xl flex flex-col">
+            <div class="flex items-center justify-between gap-3 px-4 py-3 border-b border-slate-200">
+                <div class="min-w-0">
+                    <h3 id="purchaseReportDetailTitle" class="font-bold text-slate-900 text-sm truncate"></h3>
+                    <p class="text-xs text-slate-500">Giá mua bình quân theo nhà cung cấp và tháng; rê chuột lên giá để xem tổng giá trị và số lượng mua.</p>
+                </div>
+                <div class="flex shrink-0 items-center gap-2">
+                    <button id="exportPurchaseReportDetailButton" type="button" onclick="exportCurrentScreen('purchaseVendorReport')" class="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-semibold text-xs whitespace-nowrap">
+                        <i class="fa-solid fa-file-export mr-1"></i>Xuất chi tiết
+                    </button>
+                    <button type="button" onclick="closePurchaseReportDetailModal()" aria-label="Đóng" class="w-8 h-8 rounded-lg hover:bg-slate-100 text-slate-500">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+            </div>
+            <div class="overflow-y-auto p-3 sm:p-4 space-y-3">
+                <input id="searchPurchaseReportDetailInput" oninput="filterPurchaseReportDetail()" type="search" placeholder="Tìm mã NCC, tên NCC..." class="px-3 py-1.5 w-80 max-w-full border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                <div id="purchaseReportDetailHost"></div>
+            </div>
+        </div>
+    </div>
+
     <!-- Modal chi tiết đơn hàng bán (master-child) -->
     <div id="salesOrderModal" class="fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-50 hidden flex items-end sm:items-center justify-center sm:p-4" onclick="if(event.target===this)closeSalesOrderModal()">
         <div class="bg-white w-full sm:max-w-5xl max-h-[92vh] rounded-t-2xl sm:rounded-2xl shadow-2xl flex flex-col">
@@ -1422,6 +1481,13 @@
         let usageReportDetailRows = [];
         let usageReportSelectedMaterial = "";
         let usageReportDetailTriggerElement = null;
+        let purchaseReportRequestId = 0;
+        let purchaseReportSourceRows = [];
+        let purchaseReportPeriods = [];
+        let purchaseReportMaterialRows = [];
+        let purchaseReportDetailRows = [];
+        let purchaseReportSelectedMaterial = "";
+        let purchaseReportDetailTriggerElement = null;
         let allMaterialData = [];
         let rawSalesData = [];
         let rawSalesReturnData = [];
@@ -1460,8 +1526,11 @@
                 toDateStr(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 30));
             document.getElementById("materialToDate").value = toDateStr(now);
             document.getElementById("usageReportFromDate").value =
-                toDateStr(new Date(now.getFullYear(), now.getMonth() - 11, 1));
+                toDateStr(new Date(now.getFullYear() - 1, now.getMonth(), now.getDate()));
             document.getElementById("usageReportToDate").value = toDateStr(now);
+            document.getElementById("purchaseReportFromDate").value =
+                toDateStr(new Date(now.getFullYear() - 1, now.getMonth(), now.getDate()));
+            document.getElementById("purchaseReportToDate").value = toDateStr(now);
             if (!APPS_SCRIPT_URL || !/^https:\/\/script\.google\.com\/macros\/s\/[^/]+\/exec$/.test(APPS_SCRIPT_URL)) {
                 document.getElementById("loginButton").disabled = true;
                 showAuthMessage("Chưa cấu hình URL triển khai Apps Script trong erp-dashboard/config.js.", true);
@@ -1508,6 +1577,7 @@
                 "purchase": ["purchase", "purchase-request"],
                 "purchase-orders": ["purchase", "purchase-orders"],
                 "purchase-history": ["purchase", "purchase-history"],
+                "purchase-report": ["purchase", "purchase-report"],
                 "production": ["production", "production-order"],
                 "usage-history": ["production", "usage-history"],
                 "usage-report": ["production", "usage-report"]
@@ -1519,7 +1589,7 @@
                     ["dashboard", "sales", "bi", "materials", "users"].includes(name) ? "active" : "bg-blue-50");
                 if (name.includes("-")) button.classList.add("text-blue-700", "font-semibold");
             });
-            ["dashboard", "sales", "bi", "purchase", "purchase-orders", "purchase-history", "production", "usage-history", "usage-report", "materials", "users"]
+            ["dashboard", "sales", "bi", "purchase", "purchase-orders", "purchase-history", "purchase-report", "production", "usage-history", "usage-report", "materials", "users"]
                 .forEach(name => document.getElementById(`screen-${name}`).classList.add("hidden"));
             const salesMode = tabName === "sales-returns" ? "returns"
                 : tabName === "sales-bookings" ? "bookings" : "sales";
@@ -1533,6 +1603,10 @@
                 loadSalesTableData();
             } else if (screenName === "usage-history") {
                 loadUsageHistory();
+            } else if (screenName === "usage-report") {
+                loadUsageReport();
+            } else if (screenName === "purchase-report") {
+                loadPurchaseReport();
             } else if (screenName === "dashboard" &&
                 dashboardLoadedRangeKey !== `${getDateInput("fromDate")}|${getDateInput("toDate")}`) {
                 loadDashboardData();
@@ -4554,6 +4628,311 @@
             updateUsageReportFooter("usageReportDetailHost", rows, usageReportPeriods);
         }
 
+        function purchaseReportPrice(amount, quantity) {
+            return Number.isFinite(amount) && Number.isFinite(quantity) && quantity !== 0
+                ? amount / quantity
+                : 0;
+        }
+
+        function purchaseReportGroup(fields, periods) {
+            const group = { ...fields, totalQuantity: 0, totalAmount: 0 };
+            periods.forEach(period => {
+                group[`${period}_quantity`] = 0;
+                group[`${period}_amount`] = 0;
+            });
+            return group;
+        }
+
+        function purchaseReportAggregateRows(groups, periods) {
+            return [...groups.values()].map(group => {
+                const row = {
+                    ...group,
+                    total: group.totalQuantity,
+                    average: purchaseReportPrice(group.totalAmount, group.totalQuantity)
+                };
+                periods.forEach(period => {
+                    row[period] = purchaseReportPrice(group[`${period}_amount`], group[`${period}_quantity`]);
+                });
+                return row;
+            });
+        }
+
+        function aggregatePurchaseReportMaterials(rows, periods) {
+            const groups = new Map();
+            const periodSet = new Set(periods);
+            rows.forEach(row => {
+                const code = String(row.ma_vt || "").trim();
+                const period = usageReportMonthOf(row);
+                const quantity = Number(row.sl_nhap);
+                const amount = Number(row.tien_nhap);
+                if (!code || !periodSet.has(period) || !Number.isFinite(quantity) || !Number.isFinite(amount)) return;
+                let group = groups.get(code);
+                if (!group) {
+                    group = purchaseReportGroup({
+                        ma_vt: code,
+                        ten_vt: String(row.ten_vt || "").trim(),
+                        dvt: String(row.dvt || "").trim()
+                    }, periods);
+                    groups.set(code, group);
+                }
+                group.totalQuantity += quantity;
+                group.totalAmount += amount;
+                group[`${period}_quantity`] += quantity;
+                group[`${period}_amount`] += amount;
+            });
+            return purchaseReportAggregateRows(groups, periods)
+                .sort((a, b) => b.total - a.total || a.ma_vt.localeCompare(b.ma_vt, "vi", { numeric: true }));
+        }
+
+        function aggregatePurchaseReportVendors(materialCode, rows, periods) {
+            const groups = new Map();
+            const periodSet = new Set(periods);
+            rows.forEach(row => {
+                if (String(row.ma_vt || "").trim() !== materialCode) return;
+                const period = usageReportMonthOf(row);
+                const quantity = Number(row.sl_nhap);
+                const amount = Number(row.tien_nhap);
+                if (!periodSet.has(period) || !Number.isFinite(quantity) || !Number.isFinite(amount)) return;
+                const supplierCode = String(row.ma_kh || "").trim();
+                const key = supplierCode || "(Chưa có mã NCC)";
+                let group = groups.get(key);
+                if (!group) {
+                    group = purchaseReportGroup({
+                        ma_ncc: key,
+                        ten_ncc: String(row.ten_kh || "").trim()
+                    }, periods);
+                    groups.set(key, group);
+                } else if (!group.ten_ncc && row.ten_kh) {
+                    group.ten_ncc = String(row.ten_kh).trim();
+                }
+                group.totalQuantity += quantity;
+                group.totalAmount += amount;
+                group[`${period}_quantity`] += quantity;
+                group[`${period}_amount`] += amount;
+            });
+            return purchaseReportAggregateRows(groups, periods)
+                .sort((a, b) => b.total - a.total || a.ma_ncc.localeCompare(b.ma_ncc, "vi", { numeric: true }));
+        }
+
+        function purchaseReportFooterMarkup(columns) {
+            return `<tr>${columns.map((column, index) => {
+                const key = index === 0 ? "label" : column;
+                const align = ["total", "average", ...purchaseReportPeriods].includes(column) ? "text-right" : "";
+                return `<td data-purchase-report-footer="${esc(key)}" class="p-3 ${align}">${index === 0 ? "TỔNG CỘNG" : ""}</td>`;
+            }).join("")}</tr>`;
+        }
+
+        function renderPurchaseReportDataTable(options) {
+            dtDestroy(options.id);
+            const host = document.getElementById(options.hostId);
+            host.innerHTML = `<div class="tbl-wrap rounded-xl border border-slate-200">
+                <table class="w-full text-left text-xs text-slate-700">
+                    <thead class="bg-slate-50 uppercase text-[11px] font-bold text-slate-500 border-b border-slate-200">
+                        <tr>${options.headers.map(header => `<th class="p-3 ${header.align || ""}">${esc(header.label)}</th>`).join("")}</tr>
+                    </thead>
+                    <tbody id="${options.tbodyId}" class="divide-y divide-slate-100"></tbody>
+                    <tfoot class="bg-slate-50 font-bold border-t-2 border-slate-300 text-xs">${purchaseReportFooterMarkup(options.columns)}</tfoot>
+                </table>
+            </div>`;
+            dtInit(options.id, {
+                tbody: options.tbodyId,
+                defaultSort: (a, b) => b.total - a.total
+                    || String(a[options.keyColumn] || "").localeCompare(String(b[options.keyColumn] || ""), "vi", { numeric: true }),
+                cols: options.columns.map(column => row => row[column]),
+                row: options.renderRow
+            });
+            DT[options.id].pinnedColumns.add(0);
+            const totalColumnIndex = options.columns.indexOf("total");
+            if (totalColumnIndex >= 0) {
+                DT[options.id].sortCol = totalColumnIndex;
+                DT[options.id].dir = -1;
+            }
+            dtSet(options.id, options.rows);
+            dtApplyColumnLayout(options.id);
+        }
+
+        function updatePurchaseReportFooter(hostId, rows, periods) {
+            const totalQuantity = rows.reduce((sum, row) => sum + Number(row.totalQuantity || 0), 0);
+            const totalAmount = rows.reduce((sum, row) => sum + Number(row.totalAmount || 0), 0);
+            const values = {
+                total: totalQuantity,
+                average: purchaseReportPrice(totalAmount, totalQuantity)
+            };
+            periods.forEach(period => {
+                const quantity = rows.reduce((sum, row) => sum + Number(row[`${period}_quantity`] || 0), 0);
+                const amount = rows.reduce((sum, row) => sum + Number(row[`${period}_amount`] || 0), 0);
+                values[period] = purchaseReportPrice(amount, quantity);
+            });
+            document.getElementById(hostId).querySelectorAll("[data-purchase-report-footer]").forEach(cell => {
+                const key = cell.dataset.purchaseReportFooter;
+                if (key === "label") return;
+                cell.textContent = Object.prototype.hasOwnProperty.call(values, key)
+                    ? (key === "total" ? formatPurchaseHistoryQuantity(values[key]) : usageReportNumber(values[key]))
+                    : "";
+            });
+        }
+
+        function purchaseReportPriceCell(row, period) {
+            const amount = row[`${period}_amount`];
+            const quantity = row[`${period}_quantity`];
+            const tooltip = `Giá mua: ${Number(amount || 0).toLocaleString("vi-VN")} VND / SL mua: ${formatPurchaseHistoryQuantity(Number(quantity || 0))}`;
+            return `<td class="p-3 text-right" title="${esc(tooltip)}">${usageReportNumber(row[period])}</td>`;
+        }
+
+        function renderPurchaseReportMain(rows) {
+            const periods = purchaseReportPeriods;
+            const columns = ["ma_vt", "ten_vt", "dvt", "total", "average", ...periods];
+            const headers = [
+                { label: "Mã vật tư" }, { label: "Tên vật tư" }, { label: "ĐVT" },
+                { label: "Tổng SL mua", align: "text-right" }, { label: "BQ giá", align: "text-right" },
+                ...periods.map(period => ({ label: period, align: "text-right" }))
+            ];
+            renderPurchaseReportDataTable({
+                id: "purchaseMaterialReport",
+                hostId: "purchaseReportMainHost",
+                tbodyId: "purchaseReportMainBody",
+                columns,
+                headers,
+                rows,
+                keyColumn: "ma_vt",
+                renderRow: row => `<tr data-purchase-report-material-row="${esc(row.ma_vt)}" class="hover:bg-blue-50 transition cursor-pointer">
+                    <td class="p-3 whitespace-nowrap"><button type="button" data-purchase-report-material="${esc(row.ma_vt)}" class="font-bold text-blue-600 hover:underline">${esc(row.ma_vt)}</button></td>
+                    <td class="p-3">${esc(row.ten_vt)}</td><td class="p-3 whitespace-nowrap">${esc(row.dvt)}</td>
+                    <td class="p-3 text-right">${formatPurchaseHistoryQuantity(row.total)}</td><td class="p-3 text-right">${usageReportNumber(row.average)}</td>
+                    ${periods.map(period => purchaseReportPriceCell(row, period)).join("")}
+                </tr>`
+            });
+            const tbody = DT.purchaseMaterialReport.tbody;
+            tbody.addEventListener("click", event => {
+                const target = event.target instanceof Element ? event.target.closest("[data-purchase-report-material-row]") : null;
+                if (target && tbody.contains(target)) {
+                    togglePurchaseReportDetail(target.dataset.purchaseReportMaterialRow, target.querySelector("button"));
+                }
+            });
+            updatePurchaseReportFooter("purchaseReportMainHost", rows, periods);
+        }
+
+        function renderPurchaseReportDetail(rows) {
+            const periods = purchaseReportPeriods;
+            const columns = ["ma_ncc", "ten_ncc", "total", "average", ...periods];
+            const headers = [
+                { label: "Mã NCC" }, { label: "Tên NCC" },
+                { label: "Tổng SL mua", align: "text-right" }, { label: "BQ giá", align: "text-right" },
+                ...periods.map(period => ({ label: period, align: "text-right" }))
+            ];
+            renderPurchaseReportDataTable({
+                id: "purchaseVendorReport",
+                hostId: "purchaseReportDetailHost",
+                tbodyId: "purchaseReportDetailBody",
+                columns,
+                headers,
+                rows,
+                keyColumn: "ma_ncc",
+                renderRow: row => `<tr class="hover:bg-blue-50 transition">
+                    <td class="p-3 whitespace-nowrap">${esc(row.ma_ncc)}</td><td class="p-3">${esc(row.ten_ncc)}</td>
+                    <td class="p-3 text-right">${formatPurchaseHistoryQuantity(row.total)}</td><td class="p-3 text-right">${usageReportNumber(row.average)}</td>
+                    ${periods.map(period => purchaseReportPriceCell(row, period)).join("")}
+                </tr>`
+            });
+            updatePurchaseReportFooter("purchaseReportDetailHost", rows, periods);
+        }
+
+        async function loadPurchaseReport() {
+            const from = getDateInput("purchaseReportFromDate");
+            const to = getDateInput("purchaseReportToDate");
+            if (!from || !to || from > to) {
+                reportDataError("Khoảng ngày không hợp lệ", new Error("Vui lòng chọn đầy đủ ngày bắt đầu và ngày kết thúc hợp lệ."));
+                return false;
+            }
+            const token = getSessionToken();
+            if (!token) return openAuthModal();
+            const requestId = ++purchaseReportRequestId;
+            const button = document.getElementById("loadPurchaseReportButton");
+            const status = document.getElementById("purchaseReportStatus");
+            button.disabled = true;
+            status.textContent = "Đang tải dữ liệu lịch sử mua hàng...";
+            document.getElementById("searchPurchaseReportInput").disabled = true;
+            document.getElementById("exportPurchaseReportButton").disabled = true;
+            closePurchaseReportDetailModal();
+            purchaseReportSourceRows = [];
+            purchaseReportPeriods = [];
+            purchaseReportMaterialRows = [];
+            purchaseReportDetailRows = [];
+            dtDestroy("purchaseMaterialReport");
+            dtDestroy("purchaseVendorReport");
+            document.getElementById("purchaseReportMainHost").innerHTML = "";
+            document.getElementById("purchaseReportDetailHost").innerHTML = "";
+            try {
+                const rows = await loadPartitioned("lich_su_mua_hang", from, to);
+                if (requestId !== purchaseReportRequestId) return false;
+                if (from !== getDateInput("purchaseReportFromDate") || to !== getDateInput("purchaseReportToDate")) {
+                    status.textContent = "Khoảng ngày đã thay đổi. Bấm “Xem báo cáo” để tải lại.";
+                    return false;
+                }
+                purchaseReportSourceRows = rows;
+                purchaseReportPeriods = usageReportMonthKeys(from, to);
+                purchaseReportMaterialRows = aggregatePurchaseReportMaterials(rows, purchaseReportPeriods);
+                document.getElementById("searchPurchaseReportInput").value = "";
+                document.getElementById("searchPurchaseReportInput").disabled = false;
+                document.getElementById("exportPurchaseReportButton").disabled = false;
+                renderPurchaseReportMain(purchaseReportMaterialRows);
+                status.textContent = `Đã tải ${rows.length.toLocaleString("vi-VN")} dòng lịch sử, ${purchaseReportMaterialRows.length.toLocaleString("vi-VN")} mã vật tư (${from} → ${to}).`;
+                return true;
+            } catch (error) {
+                if (requestId === purchaseReportRequestId) {
+                    status.textContent = "Không tải được dữ liệu lịch sử mua hàng.";
+                    reportDataError("Lỗi tải Báo cáo lịch sử mua hàng", error);
+                }
+                return false;
+            } finally {
+                if (requestId === purchaseReportRequestId) button.disabled = false;
+            }
+        }
+
+        function filterPurchaseReport() {
+            if (!DT.purchaseMaterialReport) return;
+            const keyword = document.getElementById("searchPurchaseReportInput").value.trim().toLocaleLowerCase("vi");
+            const rows = purchaseReportMaterialRows.filter(row => !keyword ||
+                [row.ma_vt, row.ten_vt, row.dvt].some(value => String(value || "").toLocaleLowerCase("vi").includes(keyword)));
+            dtSet("purchaseMaterialReport", rows);
+            updatePurchaseReportFooter("purchaseReportMainHost", rows, purchaseReportPeriods);
+        }
+
+        function togglePurchaseReportDetail(materialCode, triggerElement) {
+            const modal = document.getElementById("purchaseReportDetailModal");
+            if (!modal.classList.contains("hidden") && purchaseReportSelectedMaterial === materialCode) {
+                closePurchaseReportDetailModal();
+                return;
+            }
+            purchaseReportSelectedMaterial = materialCode;
+            purchaseReportDetailTriggerElement = triggerElement || document.activeElement;
+            const material = purchaseReportMaterialRows.find(row => row.ma_vt === materialCode) || {};
+            document.getElementById("purchaseReportDetailTitle").textContent =
+                `Chi tiết mua hàng theo NCC: ${materialCode}${material.ten_vt ? ` — ${material.ten_vt}` : ""}`;
+            document.getElementById("searchPurchaseReportDetailInput").value = "";
+            purchaseReportDetailRows = aggregatePurchaseReportVendors(materialCode, purchaseReportSourceRows, purchaseReportPeriods);
+            modal.classList.remove("hidden");
+            renderPurchaseReportDetail(purchaseReportDetailRows);
+            document.getElementById("searchPurchaseReportDetailInput").focus();
+        }
+
+        function closePurchaseReportDetailModal() {
+            document.getElementById("purchaseReportDetailModal").classList.add("hidden");
+            purchaseReportSelectedMaterial = "";
+            const trigger = purchaseReportDetailTriggerElement;
+            purchaseReportDetailTriggerElement = null;
+            if (trigger && document.contains(trigger)) trigger.focus();
+        }
+
+        function filterPurchaseReportDetail() {
+            if (!DT.purchaseVendorReport) return;
+            const keyword = document.getElementById("searchPurchaseReportDetailInput").value.trim().toLocaleLowerCase("vi");
+            const rows = purchaseReportDetailRows.filter(row => !keyword ||
+                [row.ma_ncc, row.ten_ncc].some(value => String(value || "").toLocaleLowerCase("vi").includes(keyword)));
+            dtSet("purchaseVendorReport", rows);
+            updatePurchaseReportFooter("purchaseReportDetailHost", rows, purchaseReportPeriods);
+        }
+
         function filterUsageHistoryTable() {
             const keyword = document.getElementById("searchUsageHistoryInput").value.trim().toLocaleLowerCase("vi");
             const rows = allUsageHistoryData.filter(row => !keyword ||
@@ -6084,7 +6463,7 @@
         function exportCurrentScreen(tableIdOverride = "") {
             try {
                 requireXlsx();
-                const screen = ["dashboard", "sales", "purchase", "purchase-orders", "purchase-history", "production", "usage-history", "usage-report", "materials", "users"]
+                const screen = ["dashboard", "sales", "purchase", "purchase-orders", "purchase-history", "purchase-report", "production", "usage-history", "usage-report", "materials", "users"]
                     .find(name => !document.getElementById(`screen-${name}`).classList.contains("hidden")) || "dashboard";
                 const range = prefix => `${getDateInput(prefix + "FromDate")} → ${getDateInput(prefix + "ToDate")}`;
                 let title, tableId, info = [];
@@ -6143,6 +6522,22 @@
                         column === "don_gia_vnd" ? purchaseHistoryUnitPriceVnd(row)
                             : column === "don_gia_nt" ? purchaseHistoryUnitPriceForeign(row)
                                 : row[column], PURCHASE_HISTORY_EXPORT_LABELS);
+                } else if (screen === "purchase-report") {
+                    const isDetail = tableIdOverride === "purchaseVendorReport";
+                    const periods = purchaseReportPeriods;
+                    const columns = isDetail
+                        ? ["ma_ncc", "ten_ncc", "total", "average", ...periods]
+                        : ["ma_vt", "ten_vt", "dvt", "total", "average", ...periods];
+                    const labels = isDetail
+                        ? { ma_ncc: "Mã NCC", ten_ncc: "Tên NCC", total: "Tổng SL mua", average: "BQ giá" }
+                        : { ma_vt: "Mã vật tư", ten_vt: "Tên vật tư", dvt: "ĐVT", total: "Tổng SL mua", average: "BQ giá" };
+                    periods.forEach(period => { labels[period] = period; });
+                    title = isDetail ? "Chi tiết mua hàng theo NCC" : "Báo cáo lịch sử mua hàng";
+                    tableId = isDetail ? "purchaseVendorReport" : "purchaseMaterialReport";
+                    info.push(["Khoảng ngày", `${getDateInput("purchaseReportFromDate")} → ${getDateInput("purchaseReportToDate")}`],
+                        ["Bảng dữ liệu", isDetail ? `Nhà cung cấp mua ${purchaseReportSelectedMaterial}` : "Tổng hợp theo vật tư"],
+                        ["Từ khóa", document.getElementById(isDetail ? "searchPurchaseReportDetailInput" : "searchPurchaseReportInput").value.trim()]);
+                    table = dtExportTable(tableId, columns, row => row, labels);
                 } else if (screen === "production") {
                     title = "Lệnh sản xuất"; tableId = "production";
                     info.push(["Khoảng ngày", range("pro")], ["Trạng thái", document.getElementById("productionStatusFilter").selectedOptions[0].textContent],
@@ -6246,6 +6641,19 @@
                         .filter(index => index >= 0);
                     table.rows.forEach((row, rowIndex) => {
                         quantityIndexes.forEach(columnIndex => {
+                            const cell = sheet[XLSX.utils.encode_cell({ r: rowIndex + 1, c: columnIndex })];
+                            if (cell && Number.isFinite(cell.v)) cell.z = "#,##0.##";
+                        });
+                    });
+                } else if (screen === "purchase-report" && table.columns) {
+                    const quantityIndex = table.columns.indexOf("total");
+                    const priceIndexes = table.columns
+                        .map((column, index) => column === "average" || purchaseReportPeriods.includes(column) ? index : -1)
+                        .filter(index => index >= 0);
+                    table.rows.forEach((row, rowIndex) => {
+                        const quantityCell = sheet[XLSX.utils.encode_cell({ r: rowIndex + 1, c: quantityIndex })];
+                        if (quantityCell && Number.isFinite(quantityCell.v)) quantityCell.z = "#,##0.####";
+                        priceIndexes.forEach(columnIndex => {
                             const cell = sheet[XLSX.utils.encode_cell({ r: rowIndex + 1, c: columnIndex })];
                             if (cell && Number.isFinite(cell.v)) cell.z = "#,##0.##";
                         });
