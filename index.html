@@ -1395,8 +1395,12 @@
         const APPS_SCRIPT_URL = window.ERP_CONFIG && window.ERP_CONFIG.appsScriptUrl;
         const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
         const RPC_TIMEOUT_MS = 240000;
+        const MAX_CONCURRENT_RPC = 3;
+        const RETRYABLE_RPC_METHODS = new Set(["getPartitionManifest", "getPartitionMonths"]);
         const rpcRequests = new Map();
+        const rpcQueue = [];
         let rpcCounter = 0;
+        let activeRpcCount = 0;
         let bridgeReady = false;
         let readyBridgeWindow = null;
         let bridgeHandshakePromise = null;
@@ -1605,7 +1609,41 @@
             return Array.from(found);
         }
 
-        async function callRpc(method, ...args) {
+        function callRpc(method, ...args) {
+            return new Promise((resolve, reject) => {
+                rpcQueue.push({ method, args, resolve, reject });
+                runNextRpc();
+            });
+        }
+
+        function runNextRpc() {
+            while (activeRpcCount < MAX_CONCURRENT_RPC && rpcQueue.length) {
+                const request = rpcQueue.shift();
+                activeRpcCount++;
+                callRpcWithRetry(request.method, request.args)
+                    .then(request.resolve, request.reject)
+                    .finally(() => {
+                        activeRpcCount--;
+                        runNextRpc();
+                    });
+            }
+        }
+
+        async function callRpcWithRetry(method, args) {
+            const maxRetries = RETRYABLE_RPC_METHODS.has(method) ? 3 : 0;
+            for (let attempt = 0; ; attempt++) {
+                try {
+                    return await sendRpc(method, args);
+                } catch (error) {
+                    const isConcurrencyLimit = /too many scripts running simultaneously|quá nhiều tập lệnh đang chạy đồng thời/i
+                        .test(String(error && error.message || error));
+                    if (!isConcurrencyLimit || attempt >= maxRetries) throw error;
+                    await new Promise(resolve => setTimeout(resolve, 750 * (2 ** attempt) + Math.random() * 250));
+                }
+            }
+        }
+
+        async function sendRpc(method, args) {
             if (!bridgeReady) {
                 await new Promise((resolve, reject) => {
                     const timeout = setTimeout(() => reject(new Error("Không thể kết nối Apps Script.")), RPC_TIMEOUT_MS);
