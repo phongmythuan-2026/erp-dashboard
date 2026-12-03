@@ -151,7 +151,7 @@
                     <i class="fa-solid fa-boxes-packing"></i><span>Danh mục vật tư</span>
                 </button>
                 <button onclick="switchTab('users')" id="nav-users" class="top-tab hidden shrink-0 px-3 py-2.5 text-sm font-medium transition items-center gap-2 whitespace-nowrap">
-                    <i class="fa-solid fa-users-gear"></i><span>Quản lý user</span>
+                    <i class="fa-solid fa-users-gear"></i><span>Quản trị</span>
                 </button>
             </div>
         </nav>
@@ -1192,6 +1192,7 @@
 
         <div id="screen-users" class="hidden">
           <div class="grid grid-cols-1 xl:grid-cols-2 gap-6 items-start">
+            <div class="min-w-0 space-y-6">
             <section id="syncSettingsSection" class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-4">
                 <div class="flex flex-wrap items-start justify-between gap-3">
                     <div>
@@ -1274,6 +1275,59 @@
                     <button id="saveSyncButton" type="button" class="px-5 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm font-semibold whitespace-nowrap">Lưu cài đặt</button>
                 </div>
             </section>
+            <section id="reconcileSection" class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-4">
+                <div>
+                    <h2 class="font-bold text-slate-900 text-base">Tra soát dữ liệu</h2>
+                    <p class="text-xs text-slate-500 mt-1">Đối chiếu dữ liệu JSON với SQL Server theo LDATE. Tồn kho là snapshot hiện tại nên không lọc theo khoảng ngày. Tránh chạy đồng bộ trong lúc tra soát để hạn chế dữ liệu thay đổi giữa các lượt.</p>
+                </div>
+                <div class="flex flex-wrap items-end gap-3">
+                    <label class="text-xs font-semibold text-slate-600">Từ ngày LDATE
+                        <input id="reconcileFromDate" type="date" class="block mt-1 px-2.5 py-1.5 border border-slate-300 rounded-lg bg-white font-normal">
+                    </label>
+                    <label class="text-xs font-semibold text-slate-600">Đến ngày LDATE
+                        <input id="reconcileToDate" type="date" class="block mt-1 px-2.5 py-1.5 border border-slate-300 rounded-lg bg-white font-normal">
+                    </label>
+                </div>
+                <div>
+                    <div class="text-xs font-bold text-slate-500 mb-1.5">Bảng dữ liệu cần tra soát</div>
+                    <div id="reconcileTables" class="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1 text-sm text-slate-700">
+                        <label><input type="checkbox" value="materials" class="mr-1">Danh mục vật tư</label>
+                        <label><input type="checkbox" value="departments" class="mr-1">Bộ phận</label>
+                        <label><input type="checkbox" value="sales_orders" class="mr-1">Xuất bán hàng</label>
+                        <label><input type="checkbox" value="sales_returns" class="mr-1">Hàng bán trả lại</label>
+                        <label><input type="checkbox" value="sales_order_bookings" class="mr-1">Đơn hàng bán</label>
+                        <label><input type="checkbox" value="purchase" class="mr-1">Đề xuất mua hàng</label>
+                        <label><input type="checkbox" value="purchase_orders" class="mr-1">Đơn hàng mua</label>
+                        <label><input type="checkbox" value="purchase_history" class="mr-1">Lịch sử mua hàng</label>
+                        <label><input type="checkbox" value="production" class="mr-1">Lệnh sản xuất</label>
+                        <label><input type="checkbox" value="usage_history" class="mr-1">Lịch sử sử dụng</label>
+                        <label><input type="checkbox" value="inventory" class="mr-1">Tồn kho</label>
+                    </div>
+                </div>
+                <div class="flex flex-wrap items-center gap-3 border-t border-slate-100 pt-3">
+                    <button id="reconcileButton" type="button" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white rounded-lg text-sm font-semibold whitespace-nowrap">
+                        <i class="fa-solid fa-magnifying-glass mr-1"></i>Tra soát dữ liệu
+                    </button>
+                    <span id="reconcileStatus" role="status" aria-live="polite" class="text-xs text-slate-500"></span>
+                </div>
+                <div id="reconcileResults" class="hidden space-y-3">
+                    <div class="tbl-wrap rounded-xl border border-slate-200">
+                        <table class="w-full text-left text-xs text-slate-700">
+                            <thead class="bg-slate-50 font-bold text-slate-500 border-b border-slate-200">
+                                <tr>
+                                    <th class="p-2.5">Bảng</th><th class="p-2.5 text-right">SQL Server</th>
+                                    <th class="p-2.5 text-right">JSON</th><th class="p-2.5 text-right">Thiếu JSON</th>
+                                    <th class="p-2.5 text-right">Lệch thông tin</th><th class="p-2.5 text-right">JSON dư</th>
+                                    <th class="p-2.5">Kết quả</th>
+                                </tr>
+                            </thead>
+                            <tbody id="reconcileResultsBody" class="divide-y divide-slate-100"></tbody>
+                        </table>
+                    </div>
+                    <div id="reconcileExamples" class="text-xs text-slate-600 space-y-1"></div>
+                </div>
+            </section>
+            </div>
             <div class="min-w-0 space-y-6">
                 <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
                     <div class="flex flex-wrap items-center justify-between gap-3">
@@ -1939,6 +1993,7 @@
         }
 
         let syncUiReady = false;
+        let reconciliationTablesInitialized = false;
 
         function syncTimeInput(value) {
             const wrap = document.createElement("span");
@@ -1991,9 +2046,17 @@
                 });
                 document.getElementById("saveSyncButton").addEventListener("click", saveSyncSettings);
                 document.getElementById("syncBulkLoadButton").addEventListener("click", loadSelectedSyncDataFromSql);
+                document.getElementById("reconcileButton").addEventListener("click", reconcileSelectedDataFromSql);
             }
             try {
-                renderSyncSettings(await api("getSyncSettings", getSessionToken()));
+                const settings = await api("getSyncSettings", getSessionToken());
+                renderSyncSettings(settings);
+                if (!reconciliationTablesInitialized) {
+                    document.querySelectorAll("#reconcileTables input").forEach(box => {
+                        box.checked = settings.tables.includes(box.value);
+                    });
+                    reconciliationTablesInitialized = true;
+                }
             } catch (error) {
                 reportDataError("Lỗi tải cài đặt đồng bộ", error);
             }
@@ -2090,6 +2153,116 @@
                 status.textContent = `Dừng tại ${activeLabel || "bước khởi tạo"}: ${error.message}`;
                 status.className = "text-xs text-red-600";
                 reportDataError("Lỗi tải dữ liệu SQL", error);
+            } finally {
+                button.disabled = false;
+                button.innerHTML = originalLabel;
+            }
+        }
+
+        function renderReconciliationResults(reports) {
+            const results = document.getElementById("reconcileResults");
+            const body = document.getElementById("reconcileResultsBody");
+            const examples = document.getElementById("reconcileExamples");
+            results.classList.remove("hidden");
+            body.innerHTML = reports.map(report => {
+                const jsonOnly = Math.max(report.jsonRows - report.matchedRows, 0);
+                const hasDifferences = report.missingRows > 0 || report.mismatchedRows > 0 ||
+                    jsonOnly > 0 || report.unscopedJsonRows > 0;
+                return `<tr>
+                    <td class="p-2.5 font-medium">${esc(SYNC_DATA_LABELS[report.table] || report.table)}</td>
+                    <td class="p-2.5 text-right">${report.sqlRows.toLocaleString("vi-VN")}</td>
+                    <td class="p-2.5 text-right">${report.jsonRows.toLocaleString("vi-VN")}</td>
+                    <td class="p-2.5 text-right">${report.missingRows.toLocaleString("vi-VN")}</td>
+                    <td class="p-2.5 text-right">${report.mismatchedRows.toLocaleString("vi-VN")}</td>
+                    <td class="p-2.5 text-right">${jsonOnly.toLocaleString("vi-VN")}</td>
+                    <td class="p-2.5 ${hasDifferences ? "font-semibold text-red-600" : "font-semibold text-green-700"}">${hasDifferences ? "Có chênh lệch" : "Khớp"}</td>
+                </tr>`;
+            }).join("");
+            const details = [];
+            reports.forEach(report => {
+                const label = SYNC_DATA_LABELS[report.table] || report.table;
+                report.examples.forEach(example => {
+                    const issue = example.issue === "missing"
+                        ? "Không có bản ghi trong JSON"
+                        : `Lệch cột: ${example.fields.join(", ")}`;
+                    details.push(`<div><span class="font-semibold">${esc(label)}</span> — ${esc(example.key)}: ${esc(issue)}.</div>`);
+                });
+                const jsonOnly = Math.max(report.jsonRows - report.matchedRows, 0);
+                if (jsonOnly) details.push(`<div><span class="font-semibold">${esc(label)}</span> — ${jsonOnly.toLocaleString("vi-VN")} dòng JSON không khớp khóa SQL.</div>`);
+                if (report.duplicateJsonRows) details.push(`<div><span class="font-semibold">${esc(label)}</span> — JSON có ${report.duplicateJsonRows.toLocaleString("vi-VN")} dòng trùng khóa.</div>`);
+                if (report.unscopedJsonRows) details.push(`<div><span class="font-semibold">${esc(label)}</span> — ${report.unscopedJsonRows.toLocaleString("vi-VN")} dòng JSON thiếu LDATE nên không xác định được khoảng tra soát.</div>`);
+            });
+            examples.innerHTML = details.length ? details.join("") : "<div>Không phát hiện bản ghi thiếu hoặc sai khác.</div>";
+        }
+
+        async function reconcileSelectedDataFromSql() {
+            if (!isAdmin()) return reportDataError("Không đủ quyền", new Error("Chỉ admin mới được tra soát dữ liệu."));
+            const token = getSessionToken();
+            if (!token) return openAuthModal();
+
+            const from = getDateInput("reconcileFromDate");
+            const to = getDateInput("reconcileToDate");
+            if (!from || !to || from > to) {
+                return reportDataError("Khoảng ngày không hợp lệ", new Error("Vui lòng chọn Từ ngày/Đến ngày hợp lệ."));
+            }
+            const tables = [...document.querySelectorAll("#reconcileTables input:checked")].map(box => box.value);
+            if (!tables.length) {
+                return reportDataError("Chưa chọn bảng dữ liệu", new Error("Hãy chọn ít nhất một bảng cần tra soát."));
+            }
+            if (!confirm(`Tra soát ${tables.length} bảng theo LDATE từ ${from} đến ${to}?\n\n${tables.map(table => SYNC_DATA_LABELS[table] || table).join(", ")}\n\nTồn kho được đối chiếu theo snapshot hiện tại.`)) return;
+
+            const button = document.getElementById("reconcileButton");
+            const status = document.getElementById("reconcileStatus");
+            const originalLabel = button.innerHTML;
+            const reports = [];
+            button.disabled = true;
+            button.innerHTML = `<i class="fa-solid fa-spinner fa-spin mr-1"></i>Đang tra soát...`;
+            status.className = "text-xs text-slate-500";
+            status.textContent = "Đang kết nối SQL Server...";
+            document.getElementById("reconcileResultsBody").innerHTML = "";
+            document.getElementById("reconcileExamples").innerHTML = "";
+            document.getElementById("reconcileResults").classList.remove("hidden");
+            let activeLabel = "";
+            try {
+                for (let tableIndex = 0; tableIndex < tables.length; tableIndex++) {
+                    const table = tables[tableIndex];
+                    activeLabel = SYNC_DATA_LABELS[table] || table;
+                    const report = {
+                        table: table, sqlRows: 0, jsonRows: 0, matchedRows: 0,
+                        missingRows: 0, mismatchedRows: 0, duplicateJsonRows: 0,
+                        unscopedJsonRows: 0, examples: []
+                    };
+                    let offset = 0;
+                    let done = false;
+                    while (!done) {
+                        status.textContent = `Đang tra soát ${activeLabel} (${tableIndex + 1}/${tables.length}), đã đọc ${report.sqlRows.toLocaleString("vi-VN")} dòng SQL...`;
+                        const page = await api("reconcileSelectedSyncData", token, table, from, to, offset);
+                        report.sqlRows += page.sqlRows;
+                        report.jsonRows = page.jsonRows;
+                        report.matchedRows += page.matchedRows;
+                        report.missingRows += page.missingRows;
+                        report.mismatchedRows += page.mismatchedRows;
+                        report.duplicateJsonRows = page.duplicateJsonRows;
+                        report.unscopedJsonRows = page.unscopedJsonRows;
+                        report.examples = report.examples.concat(page.examples).slice(0, 5);
+                        done = page.done;
+                        if (!done && page.nextOffset <= offset) throw new Error(`Không thể tiếp tục phân trang bảng ${activeLabel}.`);
+                        offset = page.nextOffset;
+                    }
+                    reports.push(report);
+                    renderReconciliationResults(reports);
+                }
+                const differenceCount = reports.filter(report =>
+                    report.missingRows || report.mismatchedRows ||
+                    report.jsonRows > report.matchedRows || report.unscopedJsonRows
+                ).length;
+                const summary = `Hoàn tất tra soát ${reports.length} bảng: ${differenceCount} bảng có chênh lệch, ${reports.reduce((total, report) => total + report.sqlRows, 0).toLocaleString("vi-VN")} dòng SQL đã kiểm tra (${from} → ${to}).`;
+                status.textContent = summary;
+                status.className = differenceCount ? "text-xs text-amber-700" : "text-xs text-green-700";
+            } catch (error) {
+                status.textContent = `Dừng tại ${activeLabel || "bước khởi tạo"}: ${error.message}`;
+                status.className = "text-xs text-red-600";
+                reportDataError("Lỗi tra soát dữ liệu", error);
             } finally {
                 button.disabled = false;
                 button.innerHTML = originalLabel;
