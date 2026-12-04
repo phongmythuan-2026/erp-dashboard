@@ -1520,7 +1520,10 @@
         const APPS_SCRIPT_URL = window.ERP_CONFIG && window.ERP_CONFIG.appsScriptUrl;
         const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
         const RPC_TIMEOUT_MS = 240000;
-        const RPC_TIMEOUTS_MS = { reconcileSelectedSyncData: 330000 };
+        const RPC_TIMEOUTS_MS = {
+            reconcileSelectedSyncData: 330000,
+            fixReconciliationData: 330000
+        };
         const MAX_CONCURRENT_RPC = 3;
         const RETRYABLE_RPC_METHODS = new Set(["getPartitionManifest", "getPartitionMonths"]);
         const rpcRequests = new Map();
@@ -2091,6 +2094,7 @@
             usage_history: "Lịch sử sử dụng",
             inventory: "Tồn kho"
         };
+        let activeReconciliationReports = [];
         async function loadSelectedSyncDataFromSql() {
             if (!isAdmin()) return reportDataError("Không đủ quyền", new Error("Chỉ admin mới được tải dữ liệu từ SQL."));
             const token = getSessionToken();
@@ -2178,9 +2182,9 @@
                 <th scope="row" class="p-2.5 font-medium whitespace-nowrap">${date}</th>
                 ${dailyReports.map(report => {
                     const day = report.days[date] || { sqlRows: 0, jsonRows: 0, matchedRows: 0, missingRows: 0, mismatchedRows: 0 };
-                    const jsonOnly = Math.max(day.jsonRows - day.matchedRows, 0);
+                    const jsonOnly = report.table === "materials" ? 0 : Math.max(day.jsonRows - day.matchedRows, 0);
                     const hasDifferences = day.missingRows > 0 || day.mismatchedRows > 0 || jsonOnly > 0;
-                    const title = reconciliationFixReason(report, day, date);
+                    const title = hasDifferences ? reconciliationFixReason(report, day, date) : "";
                     const cellClass = report.error ? "bg-red-100"
                         : report.status !== "complete" ? "bg-slate-50"
                             : hasDifferences ? "bg-amber-100" : "bg-green-100";
@@ -2190,7 +2194,7 @@
                             : report.status !== "complete"
                                 ? `<span class="text-slate-400" title="Đang tra soát">...</span>`
                                 : hasDifferences
-                            ? `<a href="#syncBulkLoadButton" title="${esc(title)}" aria-label="Fix ${esc(SYNC_DATA_LABELS[report.table] || report.table)} ${date}: ${esc(title)}" onclick="prepareReconciliationFix(event, '${report.table}', '${date}')" class="font-semibold text-amber-800 underline decoration-dotted hover:text-blue-700">Fix</a>`
+                            ? `<button type="button" title="${esc(title)}" aria-label="Fix ${esc(SYNC_DATA_LABELS[report.table] || report.table)} ${date}: ${esc(title)}" onclick="applyReconciliationFix(event, '${report.table}', '${date}')" class="font-semibold text-amber-800 underline decoration-dotted hover:text-blue-700">Fix</button>`
                             : `<span class="font-semibold text-green-800">Passed</span>`
                     }</td>`;
                 }).join("")}
@@ -2208,7 +2212,7 @@
                         : snapshotReport.status !== "complete"
                             ? `<span class="text-slate-400">Đang tra soát...</span>`
                             : hasDifferences
-                        ? `<a href="#syncBulkLoadButton" title="${esc(reconciliationFixReason(snapshotReport))}" aria-label="Fix tồn kho: ${esc(reconciliationFixReason(snapshotReport))}" onclick="prepareReconciliationFix(event, 'inventory', '${document.getElementById("reconcileToDate").value}')" class="font-semibold text-amber-800 underline decoration-dotted hover:text-blue-700">Fix</a>`
+                        ? `<button type="button" title="${esc(reconciliationFixReason(snapshotReport))}" aria-label="Fix tồn kho: ${esc(reconciliationFixReason(snapshotReport))}" onclick="applyReconciliationFix(event, 'inventory', '${document.getElementById("reconcileToDate").value}')" class="font-semibold text-amber-800 underline decoration-dotted hover:text-blue-700">Fix</button>`
                         : `<span class="font-semibold text-green-700">Passed</span>`}
                 </div>`;
             }
@@ -2225,16 +2229,15 @@
         function reconciliationFixReason(report, day, date) {
             const missingRows = day ? day.missingRows : report.missingRows;
             const mismatchedRows = day ? day.mismatchedRows : report.mismatchedRows;
-            const jsonOnly = day
+            const jsonOnly = report.table === "materials" ? 0 : day
                 ? Math.max(day.jsonRows - day.matchedRows, 0)
                 : Math.max(report.jsonRows - report.matchedRows, 0);
             const reasons = [];
             if (missingRows) reasons.push(`${missingRows.toLocaleString("vi-VN")} dòng SQL chưa có trong JSON`);
             if (mismatchedRows) {
-                const examples = report.examples.filter(example =>
-                    example.issue === "different" && (!date || example.date === date)
-                );
-                const fields = [...new Set(examples.flatMap(example => example.fields || []))];
+                const fields = day && day.differentFields
+                    ? day.differentFields
+                    : report.differentFields || [];
                 reasons.push(`${mismatchedRows.toLocaleString("vi-VN")} dòng lệch dữ liệu${fields.length ? ` (cột: ${fields.join(", ")})` : ""}`);
             }
             if (jsonOnly) reasons.push(`${jsonOnly.toLocaleString("vi-VN")} dòng JSON không khớp khóa SQL`);
@@ -2250,19 +2253,81 @@
             return dates;
         }
 
-        function prepareReconciliationFix(event, table, date) {
+        async function applyReconciliationFix(event, table, date) {
             event.preventDefault();
-            document.getElementById("syncBulkFromDate").value = date;
-            document.getElementById("syncBulkToDate").value = date;
-            document.querySelectorAll("#syncTables input").forEach(box => {
-                box.checked = box.value === table;
-            });
-            document.getElementById("syncBulkLoadStatus").textContent =
-                `Đã chọn ${SYNC_DATA_LABELS[table] || table} cho ngày ${date}. Nhấn "Tải dữ liệu đã chọn" để cập nhật JSON từ SQL Server.`;
-            document.getElementById("syncBulkLoadStatus").className = "text-xs text-blue-700";
-            const loadButton = document.getElementById("syncBulkLoadButton");
-            loadButton.scrollIntoView({ behavior: "smooth", block: "center" });
-            loadButton.focus({ preventScroll: true });
+            if (!isAdmin()) return reportDataError("Không đủ quyền", new Error("Chỉ admin mới được Fix dữ liệu."));
+            const token = getSessionToken();
+            if (!token) return openAuthModal();
+            const label = SYNC_DATA_LABELS[table] || table;
+            const isMaterials = table === "materials";
+            const isInventory = table === "inventory";
+            const message = isMaterials
+                ? `Cập nhật ${label} ngày ${date} theo dữ liệu SQL Server? Dòng chỉ có trong JSON sẽ được giữ nguyên.`
+                : isInventory
+                    ? `Thay thế toàn bộ snapshot tồn kho theo SQL Server? Dòng JSON không còn trong SQL sẽ bị xóa.`
+                    : `Fix ${label} ngày ${date} theo SQL Server?\n\nCác dòng sẽ được thêm/cập nhật theo SQL; dòng JSON có khóa không còn trong SQL của ngày này sẽ bị xóa.`;
+            if (!confirm(message)) return;
+
+            const button = event.currentTarget;
+            const status = document.getElementById("reconcileStatus");
+            const operationLabel = isInventory ? `${label} (snapshot hiện tại)` : `${label} ngày ${date}`;
+            button.disabled = true;
+            status.className = "text-xs text-slate-500";
+            status.textContent = `Đang Fix ${operationLabel}...`;
+            try {
+                const result = await api("fixReconciliationData", token, table, date);
+                updateReconciliationAfterFix(table, date, result);
+                renderReconciliationResults(activeReconciliationReports);
+                button.textContent = "Đã Fix";
+                button.className = "font-semibold text-green-700";
+                status.className = "text-xs text-green-700";
+                status.textContent = result.message;
+                showAppSuccess(result.message);
+            } catch (error) {
+                button.disabled = false;
+                status.className = "text-xs text-red-600";
+                status.textContent = `Không thể Fix ${operationLabel}: ${error.message}`;
+                reportDataError("Lỗi Fix dữ liệu", error);
+            }
+        }
+
+        function updateReconciliationAfterFix(table, date, result) {
+            const report = activeReconciliationReports.find(item => item.table === table);
+            if (!report) return;
+            if (table === "inventory") {
+                report.sqlRows = result.sqlRows;
+                report.jsonRows = result.jsonRows;
+                report.matchedRows = result.sqlRows;
+                report.missingRows = 0;
+                report.mismatchedRows = 0;
+                report.examples = [];
+                report.differentFields = [];
+            } else {
+                const previous = report.days[date] || {
+                    sqlRows: 0, jsonRows: 0, matchedRows: 0,
+                    missingRows: 0, mismatchedRows: 0, differentFields: []
+                };
+                report.missingRows = Math.max(0, report.missingRows - previous.missingRows);
+                report.mismatchedRows = Math.max(0, report.mismatchedRows - previous.mismatchedRows);
+                report.matchedRows += previous.missingRows;
+                report.days[date] = {
+                    sqlRows: result.sqlRows,
+                    jsonRows: result.jsonRows,
+                    matchedRows: result.sqlRows,
+                    missingRows: 0,
+                    mismatchedRows: 0,
+                    differentFields: []
+                };
+                report.examples = report.examples.filter(example => example.date !== date);
+                report.differentFields = [...new Set(Object.values(report.days)
+                    .flatMap(day => day.differentFields || []))];
+                report.sqlRows = Object.values(report.days).reduce((total, day) => total + day.sqlRows, 0);
+                report.jsonRows = Object.values(report.days).reduce((total, day) => total + day.jsonRows, 0);
+                report.matchedRows = Object.values(report.days).reduce((total, day) => total + day.matchedRows, 0);
+                report.missingRows = Object.values(report.days).reduce((total, day) => total + day.missingRows, 0);
+                report.mismatchedRows = Object.values(report.days).reduce((total, day) => total + day.mismatchedRows, 0);
+            }
+            report.status = "complete";
         }
 
         async function reconcileSelectedDataFromSql() {
@@ -2287,9 +2352,10 @@
             const reports = tables.map(table => ({
                 table: table, status: "pending", error: "", sqlRows: 0, jsonRows: 0,
                 matchedRows: 0, missingRows: 0, mismatchedRows: 0,
-                duplicateJsonRows: 0, unscopedJsonRows: 0,
+                duplicateJsonRows: 0, unscopedJsonRows: 0, differentFields: [],
                 examples: [], days: {}, jsonMonths: new Set()
             }));
+            activeReconciliationReports = reports;
             button.disabled = true;
             button.innerHTML = `<i class="fa-solid fa-spinner fa-spin mr-1"></i>Đang tra soát...`;
             status.className = "text-xs text-slate-500";
@@ -2317,14 +2383,22 @@
                             Object.entries(page.sqlByDate || {}).forEach(([date, daily]) => {
                                 const current = report.days[date] || {
                                     sqlRows: 0, jsonRows: 0, matchedRows: 0,
-                                    missingRows: 0, mismatchedRows: 0
+                                    missingRows: 0, mismatchedRows: 0, differentFields: []
                                 };
                                 current.sqlRows += daily.sqlRows;
                                 current.matchedRows += daily.matchedRows;
                                 current.missingRows += daily.missingRows;
                                 current.mismatchedRows += daily.mismatchedRows;
+                                current.differentFields = [...new Set([
+                                    ...current.differentFields,
+                                    ...(daily.differentFields || [])
+                                ])];
                                 report.days[date] = current;
                             });
+                            report.differentFields = [...new Set([
+                                ...report.differentFields,
+                                ...(page.differentFields || [])
+                            ])];
                             Object.entries(page.jsonByMonth || {}).forEach(([month, monthData]) => {
                                 if (report.jsonMonths.has(month)) return;
                                 report.jsonMonths.add(month);
@@ -2333,7 +2407,7 @@
                                 Object.entries(monthData.byDate || {}).forEach(([date, rowCount]) => {
                                     const current = report.days[date] || {
                                         sqlRows: 0, jsonRows: 0, matchedRows: 0,
-                                        missingRows: 0, mismatchedRows: 0
+                                        missingRows: 0, mismatchedRows: 0, differentFields: []
                                     };
                                     current.jsonRows += rowCount;
                                     report.days[date] = current;
@@ -2353,7 +2427,8 @@
                     if (report.table === "inventory" || report.status !== "complete") return total;
                     return total + buildReconciliationDates(from, to).filter(date => {
                         const day = report.days[date] || { jsonRows: 0, matchedRows: 0, missingRows: 0, mismatchedRows: 0 };
-                        return day.missingRows || day.mismatchedRows || day.jsonRows > day.matchedRows;
+                        const jsonOnly = report.table === "materials" ? 0 : day.jsonRows > day.matchedRows;
+                        return day.missingRows || day.mismatchedRows || jsonOnly;
                     }).length;
                 }, 0);
                 const inventoryDifference = reports.some(report => report.table === "inventory" &&
