@@ -2181,8 +2181,15 @@
                     const jsonOnly = Math.max(day.jsonRows - day.matchedRows, 0);
                     const hasDifferences = day.missingRows > 0 || day.mismatchedRows > 0 || jsonOnly > 0;
                     const title = `SQL ${day.sqlRows}, JSON ${day.jsonRows}, thiếu ${day.missingRows}, lệch ${day.mismatchedRows}, JSON dư ${jsonOnly}`;
-                    return `<td class="p-2.5 text-center ${hasDifferences ? "bg-amber-100" : "bg-green-100"}" title="${title}">${
-                        hasDifferences
+                    const cellClass = report.error ? "bg-red-100"
+                        : report.status !== "complete" ? "bg-slate-50"
+                            : hasDifferences ? "bg-amber-100" : "bg-green-100";
+                    return `<td class="p-2.5 text-center ${cellClass}" title="${title}">${
+                        report.error
+                            ? `<span class="font-semibold text-red-600" title="${esc(report.error)}">Lỗi</span>`
+                            : report.status !== "complete"
+                                ? `<span class="text-slate-400" title="Đang tra soát">...</span>`
+                                : hasDifferences
                             ? `<a href="#syncBulkLoadButton" onclick="prepareReconciliationFix(event, '${report.table}', '${date}')" class="font-semibold text-amber-800 underline decoration-dotted hover:text-blue-700">Fix</a>`
                             : `<span class="font-semibold text-green-800">Passed</span>`
                     }</td>`;
@@ -2196,7 +2203,11 @@
                 snapshot.innerHTML = `<div class="flex flex-wrap items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-sm">
                     <span class="font-semibold">Tồn kho (snapshot hiện tại)</span>
                     <span>${snapshotReport.sqlRows.toLocaleString("vi-VN")} dòng SQL / ${snapshotReport.jsonRows.toLocaleString("vi-VN")} dòng JSON</span>
-                    ${hasDifferences
+                    ${snapshotReport.error
+                        ? `<span class="font-semibold text-red-600" title="${esc(snapshotReport.error)}">Lỗi tra soát</span>`
+                        : snapshotReport.status !== "complete"
+                            ? `<span class="text-slate-400">Đang tra soát...</span>`
+                            : hasDifferences
                         ? `<a href="#syncBulkLoadButton" onclick="prepareReconciliationFix(event, 'inventory', '${document.getElementById("reconcileToDate").value}')" class="font-semibold text-amber-800 underline decoration-dotted hover:text-blue-700">Fix</a>`
                         : `<span class="font-semibold text-green-700">Passed</span>`}
                 </div>`;
@@ -2273,81 +2284,94 @@
             const button = document.getElementById("reconcileButton");
             const status = document.getElementById("reconcileStatus");
             const originalLabel = button.innerHTML;
-            const reports = [];
+            const reports = tables.map(table => ({
+                table: table, status: "pending", error: "", sqlRows: 0, jsonRows: 0,
+                matchedRows: 0, missingRows: 0, mismatchedRows: 0,
+                duplicateJsonRows: 0, unscopedJsonRows: 0,
+                examples: [], days: {}, jsonMonths: new Set()
+            }));
             button.disabled = true;
             button.innerHTML = `<i class="fa-solid fa-spinner fa-spin mr-1"></i>Đang tra soát...`;
             status.className = "text-xs text-slate-500";
-            status.textContent = "Đang kết nối SQL Server...";
+            status.textContent = `Đang tra soát ${tables.length} bảng...`;
             document.getElementById("reconcileResultsBody").innerHTML = "";
             document.getElementById("reconcileExamples").innerHTML = "";
             document.getElementById("reconcileResults").classList.remove("hidden");
-            let activeLabel = "";
+            renderReconciliationResults(reports);
+            const failures = [];
             try {
                 for (let tableIndex = 0; tableIndex < tables.length; tableIndex++) {
                     const table = tables[tableIndex];
-                    activeLabel = SYNC_DATA_LABELS[table] || table;
-                    const report = {
-                        table: table, sqlRows: 0, jsonRows: 0, matchedRows: 0,
-                        missingRows: 0, mismatchedRows: 0, duplicateJsonRows: 0,
-                        unscopedJsonRows: 0, examples: [], days: {}
-                    };
+                    const tableLabel = SYNC_DATA_LABELS[table] || table;
+                    const report = reports[tableIndex];
+                    report.status = "running";
+                    renderReconciliationResults(reports);
                     let offset = 0;
                     let done = false;
-                    while (!done) {
-                        status.textContent = `Đang tra soát ${activeLabel} (${tableIndex + 1}/${tables.length}), đã đọc ${report.sqlRows.toLocaleString("vi-VN")} dòng SQL...`;
-                        const page = await api("reconcileSelectedSyncData", token, table, from, to, offset);
-                        report.sqlRows += page.sqlRows;
-                        report.jsonRows = page.jsonRows;
-                        report.matchedRows += page.matchedRows;
-                        report.missingRows += page.missingRows;
-                        report.mismatchedRows += page.mismatchedRows;
-                        report.duplicateJsonRows = page.duplicateJsonRows;
-                        report.unscopedJsonRows = page.unscopedJsonRows;
-                        report.examples = report.examples.concat(page.examples).slice(0, 5);
-                        Object.entries(page.sqlByDate || {}).forEach(([date, daily]) => {
-                            const current = report.days[date] || {
-                                sqlRows: 0, jsonRows: 0, matchedRows: 0,
-                                missingRows: 0, mismatchedRows: 0
-                            };
-                            current.sqlRows += daily.sqlRows;
-                            current.matchedRows += daily.matchedRows;
-                            current.missingRows += daily.missingRows;
-                            current.mismatchedRows += daily.mismatchedRows;
-                            report.days[date] = current;
-                        });
-                        Object.entries(page.jsonByDate || {}).forEach(([date, rowCount]) => {
-                            const current = report.days[date] || {
-                                sqlRows: 0, jsonRows: 0, matchedRows: 0,
-                                missingRows: 0, mismatchedRows: 0
-                            };
-                            current.jsonRows = rowCount;
-                            report.days[date] = current;
-                        });
-                        done = page.done;
-                        if (!done && page.nextOffset <= offset) throw new Error(`Không thể tiếp tục phân trang bảng ${activeLabel}.`);
-                        offset = page.nextOffset;
+                    try {
+                        while (!done) {
+                            status.textContent = `Đang tra soát ${tableLabel} (${tableIndex + 1}/${tables.length}), đã đọc ${report.sqlRows.toLocaleString("vi-VN")} dòng SQL...`;
+                            const page = await api("reconcileSelectedSyncData", token, table, from, to, offset);
+                            report.sqlRows += page.sqlRows;
+                            report.matchedRows += page.matchedRows;
+                            report.missingRows += page.missingRows;
+                            report.mismatchedRows += page.mismatchedRows;
+                            report.examples = report.examples.concat(page.examples).slice(0, 5);
+                            Object.entries(page.sqlByDate || {}).forEach(([date, daily]) => {
+                                const current = report.days[date] || {
+                                    sqlRows: 0, jsonRows: 0, matchedRows: 0,
+                                    missingRows: 0, mismatchedRows: 0
+                                };
+                                current.sqlRows += daily.sqlRows;
+                                current.matchedRows += daily.matchedRows;
+                                current.missingRows += daily.missingRows;
+                                current.mismatchedRows += daily.mismatchedRows;
+                                report.days[date] = current;
+                            });
+                            Object.entries(page.jsonByMonth || {}).forEach(([month, monthData]) => {
+                                if (report.jsonMonths.has(month)) return;
+                                report.jsonMonths.add(month);
+                                report.jsonRows += monthData.rows;
+                                report.duplicateJsonRows += monthData.duplicateRows || 0;
+                                Object.entries(monthData.byDate || {}).forEach(([date, rowCount]) => {
+                                    const current = report.days[date] || {
+                                        sqlRows: 0, jsonRows: 0, matchedRows: 0,
+                                        missingRows: 0, mismatchedRows: 0
+                                    };
+                                    current.jsonRows += rowCount;
+                                    report.days[date] = current;
+                                });
+                            });
+                            report.unscopedJsonRows = Math.max(report.unscopedJsonRows, page.unscopedJsonRows || 0);
+                            done = page.done;
+                            if (!done && page.nextOffset <= offset) throw new Error(`Không thể tiếp tục phân trang bảng ${tableLabel}.`);
+                            offset = page.nextOffset;
+                            renderReconciliationResults(reports);
+                        }
+                        report.status = "complete";
+                    } catch (error) {
+                        report.status = "error";
+                        report.error = error.message;
+                        failures.push(`${tableLabel}: ${error.message}`);
                     }
-                    reports.push(report);
                     renderReconciliationResults(reports);
                 }
-                const differenceCount = reports.filter(report =>
-                    report.missingRows || report.mismatchedRows ||
-                    report.jsonRows > report.matchedRows || report.unscopedJsonRows
-                ).length;
                 const dailyDifferences = reports.reduce((total, report) => {
-                    if (report.table === "inventory") return total;
+                    if (report.table === "inventory" || report.status !== "complete") return total;
                     return total + buildReconciliationDates(from, to).filter(date => {
                         const day = report.days[date] || { jsonRows: 0, matchedRows: 0, missingRows: 0, mismatchedRows: 0 };
                         return day.missingRows || day.mismatchedRows || day.jsonRows > day.matchedRows;
                     }).length;
                 }, 0);
-                const summary = `Hoàn tất tra soát ${reports.length} bảng: ${dailyDifferences} ngày/bảng có chênh lệch${reports.some(report => report.table === "inventory" && (report.missingRows || report.mismatchedRows || report.jsonRows > report.matchedRows)) ? " và tồn kho có chênh lệch" : ""} (${from} → ${to}).`;
+                const inventoryDifference = reports.some(report => report.table === "inventory" &&
+                    report.status === "complete" &&
+                    (report.missingRows || report.mismatchedRows || report.jsonRows > report.matchedRows));
+                const summary = failures.length
+                    ? `Đã tra soát xong ${tables.length - failures.length}/${tables.length} bảng; ${failures.length} bảng lỗi. ${failures.join(" | ")}`
+                    : `Hoàn tất tra soát ${reports.length} bảng: ${dailyDifferences} ngày/bảng có chênh lệch${inventoryDifference ? " và tồn kho có chênh lệch" : ""} (${from} → ${to}).`;
                 status.textContent = summary;
-                status.className = differenceCount ? "text-xs text-amber-700" : "text-xs text-green-700";
-            } catch (error) {
-                status.textContent = `Dừng tại ${activeLabel || "bước khởi tạo"}: ${error.message}`;
-                status.className = "text-xs text-red-600";
-                reportDataError("Lỗi tra soát dữ liệu", error);
+                status.className = failures.length ? "text-xs text-red-600"
+                    : (dailyDifferences || inventoryDifference ? "text-xs text-amber-700" : "text-xs text-green-700");
             } finally {
                 button.disabled = false;
                 button.innerHTML = originalLabel;
