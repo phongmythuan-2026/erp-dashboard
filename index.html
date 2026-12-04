@@ -1520,6 +1520,7 @@
         const APPS_SCRIPT_URL = window.ERP_CONFIG && window.ERP_CONFIG.appsScriptUrl;
         const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
         const RPC_TIMEOUT_MS = 240000;
+        const RPC_TIMEOUTS_MS = { reconcileSelectedSyncData: 330000 };
         const MAX_CONCURRENT_RPC = 3;
         const RETRYABLE_RPC_METHODS = new Set(["getPartitionManifest", "getPartitionMonths"]);
         const rpcRequests = new Map();
@@ -1799,7 +1800,7 @@
                 const timeout = setTimeout(() => {
                     rpcRequests.delete(id);
                     reject(new Error("Apps Script không phản hồi. Vui lòng thử lại."));
-                }, RPC_TIMEOUT_MS);
+                }, RPC_TIMEOUTS_MS[method] || RPC_TIMEOUT_MS);
                 rpcRequests.set(id, { resolve, reject, timeout, bridgeWindow });
                 bridgeWindow.postMessage({ type: "erp-rpc", id, method, args }, "*");
             });
@@ -2090,7 +2091,6 @@
             usage_history: "Lịch sử sử dụng",
             inventory: "Tồn kho"
         };
-
         async function loadSelectedSyncDataFromSql() {
             if (!isAdmin()) return reportDataError("Không đủ quyền", new Error("Chỉ admin mới được tải dữ liệu từ SQL."));
             const token = getSessionToken();
@@ -2215,6 +2215,9 @@
             const details = [];
             reports.forEach(report => {
                 const label = SYNC_DATA_LABELS[report.table] || report.table;
+                if (report.error) {
+                    details.push(`<div class="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-red-700" role="alert"><span class="font-semibold">${esc(label)} — Lỗi tra soát:</span> ${esc(report.error)}</div>`);
+                }
                 report.examples.forEach(example => {
                     const issue = example.issue === "missing"
                         ? "Không có bản ghi trong JSON"
@@ -2306,12 +2309,9 @@
                     const report = reports[tableIndex];
                     report.status = "running";
                     renderReconciliationResults(reports);
-                    let offset = 0;
-                    let done = false;
                     try {
-                        while (!done) {
-                            status.textContent = `Đang tra soát ${tableLabel} (${tableIndex + 1}/${tables.length}), đã đọc ${report.sqlRows.toLocaleString("vi-VN")} dòng SQL...`;
-                            const page = await api("reconcileSelectedSyncData", token, table, from, to, offset);
+                        status.textContent = `Đang tra soát ${tableLabel} (${tableIndex + 1}/${tables.length})...`;
+                        const page = await api("reconcileSelectedSyncData", token, table, from, to);
                             report.sqlRows += page.sqlRows;
                             report.matchedRows += page.matchedRows;
                             report.missingRows += page.missingRows;
@@ -2343,11 +2343,7 @@
                                 });
                             });
                             report.unscopedJsonRows = Math.max(report.unscopedJsonRows, page.unscopedJsonRows || 0);
-                            done = page.done;
-                            if (!done && page.nextOffset <= offset) throw new Error(`Không thể tiếp tục phân trang bảng ${tableLabel}.`);
-                            offset = page.nextOffset;
                             renderReconciliationResults(reports);
-                        }
                         report.status = "complete";
                     } catch (error) {
                         report.status = "error";
