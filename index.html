@@ -1472,6 +1472,7 @@
         const APPS_SCRIPT_URL = window.ERP_CONFIG && window.ERP_CONFIG.appsScriptUrl;
         const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
         const RPC_TIMEOUT_MS = 240000;
+        const RPC_TIMEOUTS_MS = {};
 
         const MAX_CONCURRENT_RPC = 3;
         const RETRYABLE_RPC_METHODS = new Set(["getPartitionManifest", "getPartitionMonths"]);
