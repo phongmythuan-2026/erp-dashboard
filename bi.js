@@ -29,9 +29,72 @@ let biDirty = false;
 let biEditing = null;
 let biCharts = [];
 let biUsageTableIds = [];
+let biUsageDetailTrigger = null;
+let biUsageDetailExport = null;
 let biFilterMatches = [];
 let biFilterActive = -1;
 let biMaterialFilterOptionCache = {};
+
+function biOpenUsageDetail(section, title, trigger, exportDetails) {
+    const modal = document.getElementById("biUsageDetailModal");
+    const host = document.getElementById("biUsageDetailHost");
+    document.getElementById("biUsageDetailTitle").textContent = `Chi tiết sử dụng theo PTN — ${title}`;
+    host.innerHTML = "";
+    host.appendChild(section);
+    biUsageDetailTrigger = trigger;
+    biUsageDetailExport = exportDetails;
+    modal.classList.remove("hidden");
+    const search = section.querySelector('input[type="search"]');
+    if (search) search.focus();
+}
+
+function biCloseUsageDetail() {
+    const modal = document.getElementById("biUsageDetailModal");
+    const host = document.getElementById("biUsageDetailHost");
+    modal.classList.add("hidden");
+    host.innerHTML = "";
+    const trigger = biUsageDetailTrigger;
+    biUsageDetailTrigger = null;
+    biUsageDetailExport = null;
+    if (trigger && document.contains(trigger)) trigger.focus();
+}
+
+function biExportUsageDetail() {
+    if (!biUsageDetailExport) throw new Error("Không có dữ liệu chi tiết để xuất.");
+    try {
+        requireXlsx();
+        const { tableId, fallbackUnit, formatQuantity } = biUsageDetailExport;
+        const columns = ["period", "ptn", "name", "productionQuantity", "usageQuantity"];
+        const labels = {
+            period: "Thời gian",
+            ptn: "Mã SP",
+            name: "Tên SP",
+            productionQuantity: "SL TP SX (theo LSX)",
+            usageQuantity: "SL sử dụng NVL"
+        };
+        const table = dtExportTable(tableId, columns, (row, column) => {
+            if (column === "productionQuantity") {
+                return `${formatQuantity(row.productionQuantity)} (${row.productionUnit || "Chưa có ĐVT"})`;
+            }
+            if (column === "usageQuantity") {
+                return `${formatQuantity(row.usageQuantity)} (${row.usageUnit || fallbackUnit})`;
+            }
+            return row[column];
+        }, labels);
+        const workbook = XLSX.utils.book_new();
+        const sheet = XLSX.utils.aoa_to_sheet([table.headers, ...table.rows]);
+        sheet["!cols"] = table.headers.map((header, index) => {
+            let width = String(header).length;
+            table.rows.forEach(row => { width = Math.max(width, String(row[index] ?? "").length); });
+            width += 2;
+            return { wch: Math.min(60, width) };
+        });
+        XLSX.utils.book_append_sheet(workbook, sheet, "Chi_tiet_su_dung_PTN");
+        XLSX.writeFile(workbook, "PEROMA_Chi_tiet_su_dung_theo_PTN.xlsx");
+    } catch (error) {
+        reportDataError("Lỗi xuất chi tiết sử dụng B.I", error);
+    }
+}
 
 function biSetStatus(message) {
     document.getElementById("biStatus").textContent = message;
@@ -65,6 +128,7 @@ function biSetBusy(busy) {
 
 function biReset() {
     biGeneration++;
+    biCloseUsageDetail();
     biDisposeUsageTables();
     biCharts.forEach(chart => chart.destroy());
     biCharts = [];
@@ -928,15 +992,18 @@ function biRenderUsageReport(content, widget, result, totalUsage, usageByPeriod,
         </tr>
     </tfoot>`;
     const tableWrap = document.createElement("div");
-    tableWrap.className = "mt-4 max-h-80 overflow-auto rounded-lg border border-slate-200";
+    tableWrap.className = "max-h-80 overflow-auto rounded-lg border border-slate-200";
     tableWrap.appendChild(table);
-    const tableHeading = document.createElement("h4");
-    tableHeading.className = "mt-4 mb-2 text-sm font-semibold text-slate-700";
-    tableHeading.textContent = "Chi tiết sử dụng theo PTN";
-    content.appendChild(tableHeading);
     tableSection.appendChild(search);
     tableSection.appendChild(tableWrap);
-    content.appendChild(tableSection);
+    const detailButton = document.createElement("button");
+    detailButton.type = "button";
+    detailButton.className = "mt-4 inline-flex items-center gap-1 text-sm font-semibold text-blue-600 hover:text-blue-800 hover:underline";
+    detailButton.innerHTML = '<i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i><span>Xem chi tiết</span>';
+    detailButton.addEventListener("click", () => biOpenUsageDetail(tableSection, widget.title, detailButton, {
+        tableId, fallbackUnit, formatQuantity
+    }));
+    content.appendChild(detailButton);
     dtInit(tableId, {
         tbody: tbodyId,
         cols: [
@@ -1386,6 +1453,7 @@ function biPurchaseProposalStatus(widget) {
 }
 
 function biRender() {
+    biCloseUsageDetail();
     biDisposeUsageTables();
     biCharts.forEach(chart => chart.destroy());
     biCharts = [];
