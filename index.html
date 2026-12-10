@@ -1270,7 +1270,7 @@
                         </button>
                         <span id="syncBulkLoadStatus" role="status" aria-live="polite" class="text-xs text-slate-500"></span>
                     </div>
-                    <p class="text-xs text-slate-500">Dữ liệu JSON trong khoảng LDATE được chọn sẽ được thay thế bằng kết quả mới từ SQL sau khi đọc đủ các nhóm, tối đa 500 dòng mỗi lượt; dữ liệu ngoài khoảng được giữ nguyên. Tồn kho là snapshot hiện tại nên không lọc theo khoảng ngày.</p>
+                    <p class="text-xs text-slate-500">Các bảng có khóa sẽ được đối soát với SQL: dòng chỉ còn trong JSON sẽ bị xóa, sau đó dữ liệu được cập nhật theo LDATE. Danh mục vật tư chỉ upsert, không xóa dòng. Tồn kho là snapshot hiện tại nên không đối soát khóa theo khoảng ngày.</p>
                 </div>
                 <div class="flex items-center justify-between gap-3 border-t border-slate-100 pt-3">
                     <div id="syncStatus" class="text-xs text-slate-500"></div>
@@ -2085,7 +2085,10 @@
             const inventoryNote = tables.includes("inventory")
                 ? "\n\nTồn kho sẽ được thay bằng snapshot hiện tại, không lọc theo khoảng ngày."
                 : "";
-            if (!confirm(`Thay thế dữ liệu JSON của ${tables.length} phân hệ theo LDATE từ ${from} đến ${to}?\n\n${tableNames.join(", ")}\n\nDữ liệu trong khoảng đã chọn sẽ được tải lại từ SQL Server sau khi đọc đủ các nhóm; dữ liệu ngoài khoảng được giữ nguyên. Tránh đồng bộ hoặc tải các bảng này cùng lúc.${inventoryNote}`)) return;
+            const materialsNote = tables.includes("materials")
+                ? "\n\nDanh mục vật tư chỉ được upsert theo LDATE; các dòng JSON không bị xóa."
+                : "";
+            if (!confirm(`Đồng bộ JSON cho ${tables.length} phân hệ theo LDATE từ ${from} đến ${to}?\n\n${tableNames.join(", ")}\n\nCác bảng có khóa sẽ được đối soát với MSSQL để xóa dòng JSON không còn trong SQL, sau đó cập nhật dữ liệu theo LDATE. Tránh đồng bộ hoặc tải các bảng này cùng lúc.${materialsNote}${inventoryNote}`)) return;
 
             const button = document.getElementById("syncBulkLoadButton");
             const status = document.getElementById("syncBulkLoadStatus");
@@ -2511,7 +2514,7 @@
                 let rowCount = 0;
                 for (let i = 0; i < chunks.length; i++) {
                     button.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i><span>Đang đọc SQL ${i + 1}/${chunks.length}...</span>`;
-                    const part = await api("refreshReferenceData", token, "de_xuat_mua_hang", chunks[i][0], chunks[i][1]);
+                    const part = await api("refreshReferenceData", token, "de_xuat_mua_hang", chunks[i][0], chunks[i][1], 0, i > 0);
                     rowCount += part.rowCount || 0;
                 }
                 if (!await loadDeXuatMuaHang()) return;
@@ -2537,7 +2540,7 @@
                 let rowCount = 0;
                 for (let i = 0; i < chunks.length; i++) {
                     button.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i><span>Đang đọc SQL ${i + 1}/${chunks.length}...</span>`;
-                    const part = await api("refreshReferenceData", token, "don_hang_mua", chunks[i][0], chunks[i][1]);
+                    const part = await api("refreshReferenceData", token, "don_hang_mua", chunks[i][0], chunks[i][1], 0, i > 0);
                     rowCount += part.rowCount || 0;
                 }
                 if (!await loadPurchaseOrders()) return;
@@ -2717,7 +2720,7 @@
                 const table = salesTableName();
                 for (let i = 0; i < chunks.length; i++) {
                     button.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i><span>Đang đọc SQL ${i + 1}/${chunks.length}...</span>`;
-                    const part = await api("refreshSalesData", token, chunks[i][0], chunks[i][1], table);
+                    const part = await api("refreshSalesData", token, chunks[i][0], chunks[i][1], table, i > 0);
                     rowCount += part.rowCount || 0;
                 }
                 const tableLabel = salesTableMode === "bookings" ? "Đơn hàng bán"
@@ -5305,7 +5308,7 @@
                 let rowCount = 0;
                 for (let i = 0; i < chunks.length; i++) {
                     button.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i><span>Đang đọc SQL ${i + 1}/${chunks.length}...</span>`;
-                    const part = await api("refreshReferenceData", token, "lenh_san_xuat", chunks[i][0], chunks[i][1]);
+                    const part = await api("refreshReferenceData", token, "lenh_san_xuat", chunks[i][0], chunks[i][1], 0, i > 0);
                     rowCount += part.rowCount || 0;
                 }
                 if (!await loadLenhSanXuat()) return;
