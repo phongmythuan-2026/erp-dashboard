@@ -1995,6 +1995,9 @@
                 ? new Date(value).toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" }) : "";
             const status = settings.status;
             const parts = [];
+            parts.push(settings.triggerInstalled
+                ? "Trigger tự động Apps Script: đã cài."
+                : "Trigger tự động Apps Script: chưa cài; sẽ tự cài khi bật lịch.");
             if (status.lastRunAt) {
                 parts.push(`Lần chạy gần nhất: ${esc(when(status.lastRunAt))} - ${status.lastResult === "success" ? "thành công" : "<span class='text-red-600 font-semibold'>lỗi</span>"} (${Number(status.durationSec || 0)}s)`);
                 if (status.lastResult !== "success") parts.push(esc(status.lastMessage));
