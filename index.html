@@ -1199,7 +1199,7 @@
                 <div class="flex flex-wrap items-start justify-between gap-3">
                     <div>
                         <h2 class="font-bold text-slate-900 text-base">Đồng bộ SQL Server → JSON (chạy nền GitHub)</h2>
-                        <p class="text-xs text-slate-500 mt-1">Công tắc chỉ điều khiển các lượt đồng bộ GitHub mới, không dừng lượt đang chạy hoặc lịch và thao tác tải SQL của Apps Script. GitHub kiểm tra lịch mỗi 5 phút; giờ cấu hình tính theo giờ Việt Nam.</p>
+                        <p class="text-xs text-slate-500 mt-1">Công tắc chỉ điều khiển các lượt đồng bộ GitHub mới, không dừng lượt đang chạy hoặc lịch và thao tác tải SQL của Apps Script. Apps Script kích hoạt GitHub mỗi 5 phút trong khung giờ Việt Nam; cron GitHub vẫn là lịch dự phòng. Hệ thống đồng bộ một lần thành công mỗi ngày. Khung giờ không qua nửa đêm. Sau 3 lần lỗi liên tiếp, lịch tự khóa như hiện tại.</p>
                     </div>
                     <label class="flex items-center gap-2 text-sm font-semibold text-slate-700 whitespace-nowrap cursor-pointer">
                         <input id="syncEnabled" type="checkbox" class="w-5 h-5 accent-blue-600">
@@ -1208,9 +1208,11 @@
                 </div>
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
-                        <div class="text-xs font-bold text-slate-500 mb-1.5">Giờ chạy mỗi ngày (tối đa 6)</div>
-                        <div id="syncTimes" class="flex flex-wrap gap-2"></div>
-                        <button type="button" id="syncAddTime" class="mt-2 px-3 py-1.5 text-xs text-blue-700 border border-blue-200 hover:bg-blue-50 rounded-lg"><i class="fa-solid fa-plus mr-1"></i>Thêm mốc giờ</button>
+                        <div class="text-xs font-bold text-slate-500 mb-1.5">Khung giờ chạy mỗi ngày (giờ Việt Nam)</div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <label class="text-xs text-slate-600">Từ <input id="syncStartTime" type="time" required class="px-2 py-1 border border-slate-300 rounded-lg text-sm"></label>
+                            <label class="text-xs text-slate-600">Đến <input id="syncEndTime" type="time" required class="px-2 py-1 border border-slate-300 rounded-lg text-sm"></label>
+                        </div>
                     </div>
                     <div>
                         <label class="block mb-3 text-xs text-slate-600">Bán hàng và trả lại đọc lại
@@ -1975,15 +1977,6 @@
 
         let syncUiReady = false;
 
-        function syncTimeInput(value) {
-            const wrap = document.createElement("span");
-            wrap.className = "inline-flex items-center border border-slate-300 rounded-lg overflow-hidden";
-            wrap.innerHTML = `<input type="time" required value="${esc(value)}" class="px-2 py-1 text-sm outline-none">` +
-                `<button type="button" title="Xóa mốc giờ" class="px-2 text-slate-400 hover:text-red-600"><i class="fa-solid fa-xmark"></i></button>`;
-            wrap.querySelector("button").addEventListener("click", () => wrap.remove());
-            return wrap;
-        }
-
         function updateSyncEnabledLabel() {
             const on = document.getElementById("syncEnabled").checked;
             const label = document.getElementById("syncEnabledLabel");
@@ -1994,9 +1987,8 @@
         function renderSyncSettings(settings) {
             document.getElementById("syncEnabled").checked = settings.enabled;
             updateSyncEnabledLabel();
-            const times = document.getElementById("syncTimes");
-            times.innerHTML = "";
-            settings.times.forEach(time => times.appendChild(syncTimeInput(time)));
+            document.getElementById("syncStartTime").value = settings.startTime;
+            document.getElementById("syncEndTime").value = settings.endTime;
             document.querySelectorAll("#syncTables input").forEach(box => { box.checked = settings.tables.includes(box.value); });
             document.getElementById("syncSalesDays").value = settings.salesDays;
             const when = value => value
@@ -2019,11 +2011,6 @@
             if (!syncUiReady) {
                 syncUiReady = true;
                 document.getElementById("syncEnabled").addEventListener("change", updateSyncEnabledLabel);
-                document.getElementById("syncAddTime").addEventListener("click", () => {
-                    const times = document.getElementById("syncTimes");
-                    if (times.children.length >= 6) return reportDataError("Giờ chạy", new Error("Tối đa 6 mốc giờ chạy mỗi ngày."));
-                    times.appendChild(syncTimeInput("12:00"));
-                });
                 document.getElementById("saveSyncButton").addEventListener("click", saveSyncSettings);
                 document.getElementById("syncBulkLoadButton").addEventListener("click", loadSelectedSyncDataFromSql);
             }
@@ -2039,7 +2026,8 @@
             const button = document.getElementById("saveSyncButton");
             const settings = {
                 enabled: document.getElementById("syncEnabled").checked,
-                times: [...document.querySelectorAll("#syncTimes input")].map(input => input.value).filter(Boolean),
+                startTime: document.getElementById("syncStartTime").value,
+                endTime: document.getElementById("syncEndTime").value,
                 tables: [...document.querySelectorAll("#syncTables input:checked")].map(box => box.value),
                 salesDays: Number(document.getElementById("syncSalesDays").value)
             };
