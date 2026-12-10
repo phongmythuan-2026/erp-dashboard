@@ -1199,7 +1199,7 @@
                 <div class="flex flex-wrap items-start justify-between gap-3">
                     <div>
                         <h2 class="font-bold text-slate-900 text-base">Đồng bộ SQL Server → JSON (chạy nền GitHub)</h2>
-                        <p class="text-xs text-slate-500 mt-1">Công tắc chỉ điều khiển các lượt đồng bộ GitHub mới, không dừng lượt đang chạy hoặc lịch và thao tác tải SQL của Apps Script. Apps Script kích hoạt GitHub mỗi 5 phút trong khung giờ Việt Nam; cron GitHub vẫn là lịch dự phòng. Hệ thống đồng bộ một lần thành công mỗi ngày. Khung giờ không qua nửa đêm. Sau 3 lần lỗi liên tiếp, lịch tự khóa như hiện tại.</p>
+                        <p class="text-xs text-slate-500 mt-1">Công tắc chỉ điều khiển các lượt đồng bộ GitHub mới, không dừng lượt đang chạy hoặc lịch và thao tác tải SQL của Apps Script. Apps Script kích hoạt GitHub mỗi 5 phút trong khung giờ Việt Nam; cron GitHub vẫn là lịch dự phòng. Lịch cũ chỉ có mốc 01:00 sẽ chuyển thành 01:00–05:00. Hệ thống đồng bộ một lần thành công mỗi ngày; khung giờ không qua nửa đêm. Sau 3 lần lỗi liên tiếp, lịch tự khóa như hiện tại.</p>
                     </div>
                     <label class="flex items-center gap-2 text-sm font-semibold text-slate-700 whitespace-nowrap cursor-pointer">
                         <input id="syncEnabled" type="checkbox" class="w-5 h-5 accent-blue-600">
