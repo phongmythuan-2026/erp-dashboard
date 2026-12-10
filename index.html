@@ -2088,6 +2088,7 @@
             status.className = "text-xs text-slate-500";
             let activeLabel = "";
             let totalRows = 0;
+            const skippedTables = [];
             try {
                 for (let index = 0; index < tables.length; index++) {
                     const table = tables[index];
@@ -2109,10 +2110,14 @@
                     const result = await readSqlPages(button, loadPage,
                         `Đang tải ${activeLabel} (${index + 1}/${tables.length})`, firstPage);
                     totalRows += result.rowCount;
+                    if (firstPage.skipped) skippedTables.push(activeLabel);
                 }
 
                 await loadApplicationData();
-                status.textContent = `Hoàn tất ${tables.length} phân hệ, ${totalRows.toLocaleString("vi-VN")} dòng (${from} → ${to}).`;
+                const skippedMessage = skippedTables.length
+                    ? ` Bỏ qua do không có dữ liệu: ${skippedTables.join(", ")}.`
+                    : "";
+                status.textContent = `Hoàn tất ${tables.length} phân hệ, ${totalRows.toLocaleString("vi-VN")} dòng (${from} → ${to}).${skippedMessage}`;
                 status.className = "text-xs text-green-700";
                 showAppSuccess(status.textContent);
             } catch (error) {
