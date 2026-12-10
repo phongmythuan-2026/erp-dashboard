@@ -996,6 +996,7 @@ function biRenderUsageReport(content, widget, result, totalUsage, usageByPeriod,
     tableWrap.appendChild(table);
     tableSection.appendChild(search);
     tableSection.appendChild(tableWrap);
+    document.getElementById("biUsageDetailHost").appendChild(tableSection);
     const detailButton = document.createElement("button");
     detailButton.type = "button";
     detailButton.className = "mt-4 inline-flex items-center gap-1 text-sm font-semibold text-blue-600 hover:text-blue-800 hover:underline";
