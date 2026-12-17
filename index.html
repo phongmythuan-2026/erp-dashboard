@@ -47,7 +47,7 @@
                 </div>
                 <h3 class="text-xl font-bold text-slate-900">Đăng nhập PEROMA ERP</h3>
                 <p class="mt-1 text-xs font-semibold text-blue-700"
-                   title="Phiên bản đang chạy: KD-MH-SX v94">KD-MH-SX v94</p>
+                   title="Phiên bản đang chạy: KD-MH-SX v95">KD-MH-SX v95</p>
                 <p class="text-sm text-slate-500 mt-1">Đăng nhập bằng tài khoản do quản trị viên cấp</p>
             </div>
             <div class="space-y-4">
@@ -84,8 +84,8 @@
                     <div class="flex items-center space-x-2">
                         <h1 class="font-bold text-base sm:text-lg text-slate-900 truncate">KHSX Manager</h1>
                         <span class="inline-flex shrink-0 items-center rounded-full bg-blue-50 px-2 py-1 text-[10px] font-semibold text-blue-700"
-                              title="Phiên bản đang chạy: KD-MH-SX v94"
-                              aria-label="Phiên bản đang chạy: KD-MH-SX v94">v94</span>
+                              title="Phiên bản đang chạy: KD-MH-SX v95"
+                              aria-label="Phiên bản đang chạy: KD-MH-SX v95">v95</span>
                         <button onclick="logout()" class="inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 shrink-0">
                             <i class="fa-solid fa-right-from-bracket"></i><span>Đăng xuất</span>
                         </button>
@@ -5801,10 +5801,12 @@
                     return await api(method, token, chunk);
                 } catch (error) {
                     const message = String(error && error.message || error);
-                    if (!/(?:Drive service error|dịch vụ bị lỗi:\s*Drive)/i.test(message)) throw error;
+                    const isTemporaryServiceError = /(?:Drive service error|dịch vụ bị lỗi:\s*Drive|xin lỗi bạn,\s*máy chủ đã gặp lỗi|sorry,\s*(?:the )?server has encountered an error)/i
+                        .test(message);
+                    if (!isTemporaryServiceError) throw error;
                     if (retries >= PARTITION_IMPORT_MAX_RETRIES) {
                         throw new Error(
-                            `Drive vẫn lỗi sau ${PARTITION_IMPORT_MAX_RETRIES + 1} lần thử. ` +
+                            `Drive/máy chủ vẫn lỗi sau ${PARTITION_IMPORT_MAX_RETRIES + 1} lần thử. ` +
                             `Có thể chọn lại cùng file để tiếp tục; các dòng trùng khóa sẽ được cập nhật, không tạo bản ghi trùng. ` +
                             `Chi tiết: ${message}`
                         );
@@ -6024,7 +6026,7 @@
                         token,
                         chunk,
                         (retry, maxRetries) => {
-                            button.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i><span>Drive tạm lỗi, thử lại ${retry}/${maxRetries}...</span>`;
+                            button.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i><span>Máy chủ/Drive tạm lỗi, thử lại ${retry}/${maxRetries}...</span>`;
                         }
                     );
                     imported += result.rowCount || chunk.length;
