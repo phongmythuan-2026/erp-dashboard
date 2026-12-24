@@ -1285,7 +1285,7 @@ function biRenderTime(content, result, widget, totalUsage = null) {
     const hasProductionTotal = widget.measure === "quantity";
     const stacked = widget.chart === "stack";
     const periods = biPeriodsForRange(biBoard.from, biBoard.to, widget.timeGrain);
-    const stockTotals = biStockTotals(widget);
+    const stockTotals = biStockTotals(widget, result);
     const displayStockTotals = widget.measure === "usage" ? [] : stockTotals;
     if (widget.chart === "table") {
         const table = document.createElement("table");
@@ -1420,20 +1420,22 @@ function biStockValue(stock) {
     return stock.value.toLocaleString("vi-VN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
-function biStockTotals(widget) {
+function biStockTotals(widget, visibleGroups = null) {
     if ((!widget.stockBy && widget.measure !== "usage") || biStockRows === null) return [];
     const bySku = widget.measure === "usage" || widget.stockBy === "sku";
     const field = bySku ? "ma_vt" : "ma_ptn";
     let codes = null;
     if (widget.measure === "usage") {
         codes = new Set([String(widget.filter || "").trim()].filter(Boolean));
-    } else if (widget.filter) {
+    } else if (visibleGroups || widget.filter) {
         const filter = searchableText(widget.filter);
+        const dimensions = visibleGroups ? new Set(visibleGroups.map(group => String(group.key))) : null;
         codes = new Set();
         biRows.forEach(row => {
             if (row.__salesReturn && widget.measure === "quantity") return;
             const [key, label, code = ""] = biDimension(row, widget.dimension);
-            if (!searchableText(`${label} ${key} ${code}`).includes(filter)) return;
+            if (dimensions && !dimensions.has(String(key))) return;
+            if (filter && !searchableText(`${label} ${key} ${code}`).includes(filter)) return;
             const stockCode = String((bySku ? row.ma_vt : biDimension(row, "ptn")[0]) || "").trim();
             if (stockCode) codes.add(stockCode);
         });
@@ -1512,7 +1514,7 @@ function biRender() {
             return;
         }
         if (widget.timeGrain) { biRenderTime(content, result, widget, totalUsage); return; }
-        const stockTotals = biStockTotals(widget);
+        const stockTotals = biStockTotals(widget, result);
         if (widget.chart === "table") {
             const table = document.createElement("table");
             table.className = "w-full text-xs text-left";
