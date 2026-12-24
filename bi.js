@@ -1422,13 +1422,25 @@ function biStockValue(stock) {
 
 function biStockTotals(widget) {
     if ((!widget.stockBy && widget.measure !== "usage") || biStockRows === null) return [];
-    const field = widget.measure === "usage" || widget.stockBy === "sku" ? "ma_vt" : "ma_ptn";
-    const filter = searchableText(widget.filter);
+    const bySku = widget.measure === "usage" || widget.stockBy === "sku";
+    const field = bySku ? "ma_vt" : "ma_ptn";
+    let codes = null;
+    if (widget.measure === "usage") {
+        codes = new Set([String(widget.filter || "").trim()].filter(Boolean));
+    } else if (widget.filter) {
+        const filter = searchableText(widget.filter);
+        codes = new Set();
+        biRows.forEach(row => {
+            if (row.__salesReturn && widget.measure === "quantity") return;
+            const [key, label, code = ""] = biDimension(row, widget.dimension);
+            if (!searchableText(`${label} ${key} ${code}`).includes(filter)) return;
+            const stockCode = String((bySku ? row.ma_vt : biDimension(row, "ptn")[0]) || "").trim();
+            if (stockCode) codes.add(stockCode);
+        });
+    }
     const totals = new Map();
     biStockRows.forEach(row => {
-        if (widget.measure === "usage"
-            ? !biUsageMaterialMatches(row, widget.filter)
-            : filter && !searchableText(row[field]).includes(filter)) return;
+        if (codes && !codes.has(String(row[field] || "").trim())) return;
         const unit = String(row.dvt || "").trim() || "Chưa có ĐVT";
         totals.set(unit, (totals.get(unit) || 0) + row.ton_cuoi);
     });
