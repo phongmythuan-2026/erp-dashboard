@@ -47,7 +47,7 @@
                 </div>
                 <h3 class="text-xl font-bold text-slate-900">Đăng nhập PEROMA ERP</h3>
                 <p class="mt-1 text-xs font-semibold text-blue-700"
-                   title="Phiên bản đang chạy: KD-MH-SX v97">KD-MH-SX v97</p>
+                   title="Phiên bản đang chạy: KD-MH-SX v98">KD-MH-SX v98</p>
                 <p class="text-sm text-slate-500 mt-1">Đăng nhập bằng tài khoản do quản trị viên cấp</p>
             </div>
             <div class="space-y-4">
@@ -84,8 +84,8 @@
                     <div class="flex items-center space-x-2">
                         <h1 class="font-bold text-base sm:text-lg text-slate-900 truncate">KHSX Manager</h1>
                         <span class="inline-flex shrink-0 items-center rounded-full bg-blue-50 px-2 py-1 text-[10px] font-semibold text-blue-700"
-                              title="Phiên bản đang chạy: KD-MH-SX v97"
-                              aria-label="Phiên bản đang chạy: KD-MH-SX v97">v97</span>
+                              title="Phiên bản đang chạy: KD-MH-SX v98"
+                              aria-label="Phiên bản đang chạy: KD-MH-SX v98">v98</span>
                         <button onclick="logout()" class="inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 shrink-0">
                             <i class="fa-solid fa-right-from-bracket"></i><span>Đăng xuất</span>
                         </button>
@@ -175,7 +175,7 @@
             <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-4">
                 <div class="flex flex-wrap justify-between items-center gap-3">
                     <div><h2 class="font-bold text-slate-900">Phân tích B.I cá nhân</h2>
-                        <p class="text-xs text-slate-500">Bảng và widget chỉ thuộc tài khoản đang đăng nhập. Tải dữ liệu làm mới tồn kho và cung ứng; lịch sử sử dụng lấy từ các phân vùng tháng.</p></div>
+                        <p class="text-xs text-slate-500">Mỗi lần mở B.I, Apps Script làm mới một lần bảng tồn kho dùng chung; các widget cùng đọc snapshot này. Tải dữ liệu làm mới thêm cung ứng; lịch sử sử dụng lấy từ các phân vùng tháng.</p></div>
                     <div class="flex flex-wrap gap-2">
                         <button id="biReload" type="button" class="px-3 py-2 text-xs border border-slate-300 rounded-lg">Tải lại bảng</button>
                         <button id="biRefreshData" type="button" class="hidden px-3 py-2 text-xs bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white rounded-lg transition font-semibold inline-flex items-center gap-1.5">
@@ -7169,6 +7169,6 @@
         }
         initializeSearchableSalesFilters();
     </script>
-    <script src="bi.js?v=20261224-bi-stock-visible-groups"></script>
+    <script src="bi.js?v=20261224-bi-stock-open-refresh"></script>
 </body>
 </html>

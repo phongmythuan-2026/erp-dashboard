@@ -21,6 +21,7 @@ let biMaterials = {};
 let biStockRows = null;
 let biStockUpdatedAt = "";
 let biStockPromise = null;
+let biStockRefreshPromise = null;
 let biStockError = "";
 let biOwner = null;
 let biGeneration = 0;
@@ -177,6 +178,12 @@ window.addEventListener("beforeunload", event => {
 
 async function biOpen() {
     if (!currentUser || !getSessionToken()) return openAuthModal();
+    try {
+        await biRefreshStockOnOpen();
+    } catch (error) {
+        reportDataError("Lỗi làm mới tồn kho khi mở B.I", error);
+        if (biBoard) biSetStatus(`Không làm mới được tồn kho; đang dùng snapshot hiện có${biStockUpdatedAt ? ` (${biStockUpdatedAt})` : ""}.`);
+    }
     if (biBoard && biOwner === currentUser.useremail) {
         if (biBoard.autoTo && biBoard.to !== biDateAfterDays(biBoard.daysAhead) &&
             document.getElementById("biFrom").value === biBoard.from &&
@@ -188,6 +195,37 @@ async function biOpen() {
         return;
     }
     await biLoadBoard();
+}
+
+function biRefreshStockOnOpen() {
+    if (biStockRefreshPromise) return biStockRefreshPromise;
+    const generation = biGeneration;
+    const refreshPromise = Promise.resolve().then(async () => {
+        try {
+            biSetStatus("Đang làm mới bảng tồn kho chung từ SQL...");
+            const result = await api("refreshStockData", getSessionToken());
+            if (generation !== biGeneration) return;
+            if (!result || result.ok !== true || !Number.isInteger(result.rowCount) || result.rowCount < 0) {
+                throw new Error("SQL không xác nhận kết quả tải tồn kho hợp lệ.");
+            }
+            if (biBoard) {
+                if (biStockPromise) await biStockPromise;
+                if (generation !== biGeneration) return;
+                const response = await api("getData", getSessionToken(), "ton_kho");
+                if (generation !== biGeneration) return;
+                const stockData = biParseStockData(response);
+                biStockRows = stockData.rows;
+                biStockUpdatedAt = stockData.updatedAt;
+                biStockError = "";
+                biRender();
+            }
+            biSetStatus(`Đã làm mới bảng tồn kho chung: ${result.rowCount.toLocaleString("vi-VN")} dòng${biStockUpdatedAt ? `; cập nhật ${biStockUpdatedAt}` : ""}.`);
+        } finally {
+            if (biStockRefreshPromise === refreshPromise) biStockRefreshPromise = null;
+        }
+    });
+    biStockRefreshPromise = refreshPromise;
+    return refreshPromise;
 }
 
 async function biLoadBoard() {
@@ -429,6 +467,7 @@ async function biRefreshData() {
     biSetStatus("Đang tải tồn kho và dữ liệu cung ứng mới từ SQL; lịch sử sử dụng đọc từ các phân vùng tháng...");
     try {
         if (biStockPromise) await biStockPromise;
+        if (biStockRefreshPromise) await biStockRefreshPromise;
         if (biSupplyPromise) await biSupplyPromise;
         const token = getSessionToken();
         const result = await api("refreshStockData", token);
