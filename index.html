@@ -50,7 +50,7 @@
                 </div>
                 <h3 class="text-xl font-bold text-slate-900">Đăng nhập PEROMA ERP</h3>
                 <p class="mt-1 text-xs font-semibold text-blue-700"
-                   title="Phiên bản đang chạy: KD-MH-SX v112">KD-MH-SX v112</p>
+                   title="Phiên bản đang chạy: KD-MH-SX v113">KD-MH-SX v113</p>
                 <p class="text-sm text-slate-500 mt-1">Đăng nhập bằng tài khoản do quản trị viên cấp</p>
             </div>
             <div class="space-y-4">
@@ -87,8 +87,8 @@
                     <div class="flex items-center space-x-2">
                         <h1 class="font-bold text-base sm:text-lg text-slate-900 truncate">KHSX Manager</h1>
                         <span class="inline-flex shrink-0 items-center rounded-full bg-blue-50 px-2 py-1 text-[10px] font-semibold text-blue-700"
-                              title="Phiên bản đang chạy: KD-MH-SX v112"
-                              aria-label="Phiên bản đang chạy: KD-MH-SX v112">v112</span>
+                              title="Phiên bản đang chạy: KD-MH-SX v113"
+                              aria-label="Phiên bản đang chạy: KD-MH-SX v113">v113</span>
                         <button onclick="logout()" class="inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 shrink-0">
                             <i class="fa-solid fa-right-from-bracket"></i><span>Đăng xuất</span>
                         </button>
@@ -3416,6 +3416,15 @@
                 : `${value.toLocaleString("vi-VN", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%`;
         }
 
+        function renderKpiValueWithAchievement(elementId, valueText, achievementText) {
+            const element = document.getElementById(elementId);
+            if (achievementText) {
+                element.innerHTML = `${valueText} <span class="text-sm font-bold text-slate-600 whitespace-nowrap">(${achievementText})</span>`;
+            } else {
+                element.textContent = valueText;
+            }
+        }
+
         function renderKPIs(rows) {
             const rev = sumBy(rows, netRevOf);
             const salesRows = rows.filter(row => !row.__salesReturn);
@@ -3445,11 +3454,13 @@
             const kpiTarget = singleYear ? dashboardKpiTarget(singleYear) : null;
             const proratedRevenueTarget = singleYear ? dashboardProratedRevenueTarget(singleYear) : null;
             const revenueAchievement = dashboardAchievement(rev, proratedRevenueTarget);
-            document.getElementById("kpiDoanhThu").innerText = proratedRevenueTarget !== null
-                ? `${formatVND(rev)} (${dashboardPercentText(revenueAchievement)})`
-                : formatVND(rev);
+            renderKpiValueWithAchievement(
+                "kpiDoanhThu",
+                formatVND(rev),
+                proratedRevenueTarget !== null ? dashboardPercentText(revenueAchievement) : ""
+            );
             document.getElementById("kpiDoanhThuTarget").innerText = proratedRevenueTarget !== null
-                ? `Mục tiêu kỳ: ${formatVND(proratedRevenueTarget)}`
+                ? `Mục tiêu: ${formatVND(proratedRevenueTarget)}`
                 : "";
             document.getElementById("kpiDoanhThu").title = proratedRevenueTarget !== null
                 ? `Doanh thu thực đạt ${dashboardPercentText(revenueAchievement)} so với KPI`
@@ -3494,9 +3505,11 @@
             document.getElementById("kpiReturnRate").innerText = pct(ret, gross);
             const aov = orders > 0 ? rev / orders : 0;
             const aovAchievement = kpiTarget ? dashboardAchievement(aov, Number(kpiTarget.aovTarget)) : null;
-            document.getElementById("kpiAOV").innerText = aovAchievement !== null
-                ? `${formatVND(aov)} (${dashboardPercentText(aovAchievement)})`
-                : formatVND(aov);
+            renderKpiValueWithAchievement(
+                "kpiAOV",
+                formatVND(aov),
+                aovAchievement !== null ? dashboardPercentText(aovAchievement) : ""
+            );
             document.getElementById("kpiAOVTarget").innerText = kpiTarget && Number(kpiTarget.aovTarget) > 0
                 ? `Mục tiêu AOV: ${formatVND(Number(kpiTarget.aovTarget))}`
                 : "";
