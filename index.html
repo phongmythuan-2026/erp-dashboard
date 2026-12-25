@@ -50,7 +50,7 @@
                 </div>
                 <h3 class="text-xl font-bold text-slate-900">Đăng nhập PEROMA ERP</h3>
                 <p class="mt-1 text-xs font-semibold text-blue-700"
-                   title="Phiên bản đang chạy: KD-MH-SX v114">KD-MH-SX v114</p>
+                   title="Phiên bản đang chạy: KD-MH-SX v115">KD-MH-SX v115</p>
                 <p class="text-sm text-slate-500 mt-1">Đăng nhập bằng tài khoản do quản trị viên cấp</p>
             </div>
             <div class="space-y-4">
@@ -87,8 +87,8 @@
                     <div class="flex items-center space-x-2">
                         <h1 class="font-bold text-base sm:text-lg text-slate-900 truncate">KHSX Manager</h1>
                         <span class="inline-flex shrink-0 items-center rounded-full bg-blue-50 px-2 py-1 text-[10px] font-semibold text-blue-700"
-                              title="Phiên bản đang chạy: KD-MH-SX v114"
-                              aria-label="Phiên bản đang chạy: KD-MH-SX v114">v114</span>
+                              title="Phiên bản đang chạy: KD-MH-SX v115"
+                              aria-label="Phiên bản đang chạy: KD-MH-SX v115">v115</span>
                         <button onclick="logout()" class="inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 shrink-0">
                             <i class="fa-solid fa-right-from-bracket"></i><span>Đăng xuất</span>
                         </button>
@@ -4178,7 +4178,7 @@
             const fromYear = Math.min(...years);
             const toYear = Math.max(...years);
             setDateInput("fromDate", new Date(fromYear, 0, 1));
-            setDateInput("toDate", toYear === now.getFullYear() ? now : new Date(toYear, 11, 31));
+            setDateInput("toDate", new Date(toYear, 11, 31));
             loadDashboardData();
         }
 
@@ -7769,7 +7769,7 @@
                 month: [new Date(y, m, 1), now],
                 lastmonth: [new Date(y, m - 1, 1), new Date(y, m, 0)],
                 quarter: [new Date(y, Math.floor(m / 3) * 3, 1), now],
-                year: [new Date(y, 0, 1), now]
+                year: [new Date(y, 0, 1), new Date(y, 11, 31)]
             };
             const [from, to] = ranges[type] || [new Date(y, m - 4, 1), now];
             setDateInput("fromDate", from);
