@@ -47,7 +47,7 @@
                 </div>
                 <h3 class="text-xl font-bold text-slate-900">Đăng nhập PEROMA ERP</h3>
                 <p class="mt-1 text-xs font-semibold text-blue-700"
-                   title="Phiên bản đang chạy: KD-MH-SX v98">KD-MH-SX v98</p>
+                   title="Phiên bản đang chạy: KD-MH-SX v99">KD-MH-SX v99</p>
                 <p class="text-sm text-slate-500 mt-1">Đăng nhập bằng tài khoản do quản trị viên cấp</p>
             </div>
             <div class="space-y-4">
@@ -84,8 +84,8 @@
                     <div class="flex items-center space-x-2">
                         <h1 class="font-bold text-base sm:text-lg text-slate-900 truncate">KHSX Manager</h1>
                         <span class="inline-flex shrink-0 items-center rounded-full bg-blue-50 px-2 py-1 text-[10px] font-semibold text-blue-700"
-                              title="Phiên bản đang chạy: KD-MH-SX v98"
-                              aria-label="Phiên bản đang chạy: KD-MH-SX v98">v98</span>
+                              title="Phiên bản đang chạy: KD-MH-SX v99"
+                              aria-label="Phiên bản đang chạy: KD-MH-SX v99">v99</span>
                         <button onclick="logout()" class="inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 shrink-0">
                             <i class="fa-solid fa-right-from-bracket"></i><span>Đăng xuất</span>
                         </button>
@@ -3487,7 +3487,7 @@
         }
 
         function dashboardCagrText(value) {
-            if (value === null || !Number.isFinite(value)) return "Không có CAGR";
+            if (value === null || !Number.isFinite(value)) return "";
             const sign = value > 0 ? "+" : "";
             return `${sign}${value.toLocaleString("vi-VN", { maximumFractionDigits: 1 })}% CAGR`;
         }
@@ -3792,17 +3792,28 @@
                 };
             });
             if (monthlyDatasets.length) {
-                const average = monthLabels.map((_, monthIndex) => {
+                const averageByMonth = monthLabels.map((_, monthIndex) => {
                     const visibleValues = monthlyDatasets
+                        .filter(dataset => !dataset.label || /^DS BQ$/.test(dataset.label) === false)
                         .map(dataset => dataset.data[monthIndex])
                         .filter(value => value !== null && Number.isFinite(value));
                     return visibleValues.length
                         ? visibleValues.reduce((sum, value) => sum + value, 0) / visibleValues.length
                         : null;
                 });
+                let movingWindow = [];
+                const movingAverage = averageByMonth.map(value => {
+                    if (value !== null && Number.isFinite(value)) {
+                        movingWindow.push(value);
+                        if (movingWindow.length > 12) movingWindow.shift();
+                    }
+                    return movingWindow.length
+                        ? movingWindow.reduce((sum, item) => sum + item, 0) / movingWindow.length
+                        : null;
+                });
                 monthlyDatasets.push({
                     label: "DS BQ",
-                    data: average,
+                    data: movingAverage,
                     borderColor: "#0f172a",
                     backgroundColor: "#0f172a",
                     borderWidth: 2,
