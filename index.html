@@ -50,7 +50,7 @@
                 </div>
                 <h3 class="text-xl font-bold text-slate-900">Đăng nhập PEROMA ERP</h3>
                 <p class="mt-1 text-xs font-semibold text-blue-700"
-                   title="Phiên bản đang chạy: KD-MH-SX v106">KD-MH-SX v106</p>
+                   title="Phiên bản đang chạy: KD-MH-SX v107">KD-MH-SX v107</p>
                 <p class="text-sm text-slate-500 mt-1">Đăng nhập bằng tài khoản do quản trị viên cấp</p>
             </div>
             <div class="space-y-4">
@@ -87,8 +87,8 @@
                     <div class="flex items-center space-x-2">
                         <h1 class="font-bold text-base sm:text-lg text-slate-900 truncate">KHSX Manager</h1>
                         <span class="inline-flex shrink-0 items-center rounded-full bg-blue-50 px-2 py-1 text-[10px] font-semibold text-blue-700"
-                              title="Phiên bản đang chạy: KD-MH-SX v106"
-                              aria-label="Phiên bản đang chạy: KD-MH-SX v106">v106</span>
+                              title="Phiên bản đang chạy: KD-MH-SX v107"
+                              aria-label="Phiên bản đang chạy: KD-MH-SX v107">v107</span>
                         <button onclick="logout()" class="inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 shrink-0">
                             <i class="fa-solid fa-right-from-bracket"></i><span>Đăng xuất</span>
                         </button>
@@ -534,6 +534,41 @@
                         <div class="relative h-80 overflow-x-auto overflow-y-hidden">
                             <div id="category1RevenueChartContainer" class="relative h-full">
                                 <canvas id="category1RevenueChart"></canvas>
+                            </div>
+                        </div>
+                    </section>
+                </div>
+
+                <div class="xl:col-span-3 min-w-0 w-full grid grid-cols-1 xl:grid-cols-2 gap-6 items-start">
+                    <section class="min-w-0 w-full bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+                        <div class="flex flex-wrap justify-between gap-2">
+                            <h3 class="font-bold text-slate-900 text-sm">Top Theo Nhóm Vật Tư</h3>
+                            <label class="text-xs text-slate-500">Hiển thị
+                                <select id="categoryTopLimit" onchange="applyDashboardFilters()" class="ml-1 border border-slate-300 rounded-lg px-2 py-1">
+                                    <option value="5">Top 5</option><option value="10">Top 10</option><option value="20" selected>Top 20</option><option value="all">Tất cả</option>
+                                </select>
+                            </label>
+                        </div>
+                        <p class="text-xs text-slate-400 mb-3">Xếp hạng doanh thu theo nhóm vật tư; dùng chung bộ lọc Dashboard.</p>
+                        <div class="h-[360px] overflow-y-auto overflow-x-hidden pr-1">
+                            <div id="categoryTopChartContainer" class="relative h-72">
+                                <canvas id="categoryTopChart"></canvas>
+                            </div>
+                        </div>
+                    </section>
+                    <section class="min-w-0 w-full bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+                        <div class="flex flex-wrap justify-between gap-2">
+                            <h3 class="font-bold text-slate-900 text-sm">Top Theo Nhóm Vật Tư 1</h3>
+                            <label class="text-xs text-slate-500">Hiển thị
+                                <select id="category1TopLimit" onchange="applyDashboardFilters()" class="ml-1 border border-slate-300 rounded-lg px-2 py-1">
+                                    <option value="5">Top 5</option><option value="10">Top 10</option><option value="20" selected>Top 20</option><option value="all">Tất cả</option>
+                                </select>
+                            </label>
+                        </div>
+                        <p class="text-xs text-slate-400 mb-3">Xếp hạng doanh thu theo nhóm vật tư 1; dùng chung bộ lọc Dashboard.</p>
+                        <div class="h-[360px] overflow-y-auto overflow-x-hidden pr-1">
+                            <div id="category1TopChartContainer" class="relative h-72">
+                                <canvas id="category1TopChart"></canvas>
                             </div>
                         </div>
                     </section>
@@ -3137,6 +3172,7 @@
             renderDashboardSalesTable(rows);
             renderCharts(rows);
             renderPtnReports(rows);
+            renderCategoryTopReports(rows);
             renderMonthlyRevenue(rows);
         }
 
@@ -3700,6 +3736,48 @@
                 invalidQuantity ? `Không xếp hạng ${invalidQuantity} dòng thiếu hoặc sai số lượng sau trả lại.` : "",
                 topQuantity.length ? "" : "Không có dữ liệu."
             ].filter(Boolean).join(" ");
+        }
+
+        function renderCategoryTopReports(rows) {
+            if (!materialsLoaded) {
+                createChart("categoryTopChart", "bar", { labels: [], datasets: [] });
+                createChart("category1TopChart", "bar", { labels: [], datasets: [] });
+                return;
+            }
+            const years = dashboardReportYears();
+            const segmentedByYear = years.length > 1;
+            const cagrRows = dashboardFilteredSalesRows(true);
+
+            const renderCategoryTop = (id, limitId, keyFn, chartLabel, color) => {
+                const entries = segmentedByYear
+                    ? groupSumByYear(rows, keyFn, netRevOf, years)
+                    : groupSum(rows, keyFn).map(([key, value]) => ({ key, value, total: value, byYear: {} }));
+                entries.sort((a, b) => (b.total || b.value || 0) - (a.total || a.value || 0));
+                const top = limitTop(entries, limitId);
+                const withCagr = attachDashboardCagr(top, years, cagrRows, keyFn, netRevOf);
+                renderRankedCharts(id, withCagr, 36, part => ({
+                    labels: part.map(entry => entry.key),
+                    datasets: segmentedByYear
+                        ? dashboardYearDatasets(part, years)
+                        : [{ label: chartLabel, data: part.map(entry => entry.value), backgroundColor: color, borderRadius: 6 }]
+                }), part => segmentedByYear
+                    ? {
+                        ...dashboardYearStackOptions(),
+                        plugins: {
+                            legend: { position: "top" },
+                            dashboardCagrLabels: { cagrValues: part.map(entry => entry.cagr) }
+                        }
+                    }
+                    : {
+                        indexAxis: "y",
+                        scales: { y: { ticks: { autoSkip: false } } },
+                        plugins: { dashboardCagrLabels: { cagrValues: part.map(entry => entry.cagr) } }
+                    },
+                chartLabel);
+            };
+
+            renderCategoryTop("categoryTopChart", "categoryTopLimit", categoryOf, "Doanh thu theo nhóm vật tư", "#0ea5e9");
+            renderCategoryTop("category1TopChart", "category1TopLimit", category1Of, "Doanh thu theo nhóm vật tư 1", "#8b5cf6");
         }
 
         function renderCategoryMonthly(yearRows, chartId, statusId, categoryFn, options = {}) {
