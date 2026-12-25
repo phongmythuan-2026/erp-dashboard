@@ -865,6 +865,29 @@ function biAverageSalesSummary(result, widget, totalUsage = null, usageByPeriod 
     };
 }
 
+function biMovingAverageSeries(periods, periodTotals) {
+    const windowSize = 6;
+    return periods.map((period, index) => {
+        const start = Math.max(0, index - windowSize + 1);
+        let sum = 0;
+        let count = 0;
+        for (let cursor = start; cursor <= index; cursor += 1) {
+            const value = periodTotals instanceof Map
+                ? Number(periodTotals.get(periods[cursor]) || 0)
+                : Number(periods[cursor] || 0);
+            if (Number.isFinite(value)) {
+                sum += value;
+                count += 1;
+            }
+        }
+        return count ? sum / count : 0;
+    });
+}
+
+function biMovingAverageLabel(widget) {
+    return widget.measure === "usage" ? "MA 6 kỳ - BQ sử dụng" : "MA 6 kỳ - SL BQ BH";
+}
+
 function biRenderUsageReport(content, widget, result, totalUsage, usageByPeriod, widgetIndex) {
     const periods = widget.timeGrain
         ? biPeriodsForRange(biBoard.from, biBoard.to, widget.timeGrain)
@@ -889,6 +912,7 @@ function biRenderUsageReport(content, widget, result, totalUsage, usageByPeriod,
         ...averageSummary,
         unit: averageSummary.unit === "Chưa có ĐVT" ? usageUnit : averageSummary.unit
     };
+    const movingAverageData = biMovingAverageSeries(periods, usageByPeriod);
     const datasets = [{
         label: totalLabel("Tổng sử dụng", totalUsage.value, usageUnit),
         tooltipLabel: "Tổng sử dụng", unit: usageUnit,
@@ -931,6 +955,14 @@ function biRenderUsageReport(content, widget, result, totalUsage, usageByPeriod,
         data: periods.map(() => average.average),
         borderColor: "#f97316", backgroundColor: "#f97316", borderDash: [5, 3],
         pointRadius: 0, tension: 0, fill: false
+    });
+    if (widget.timeGrain) datasets.push({
+        label: `MA 6 kỳ - BQ sử dụng (${formatQuantity(movingAverageData[movingAverageData.length - 1] || 0)} ${average.unit}/${biTimeGrains[widget.timeGrain].toLocaleLowerCase("vi")})`,
+        tooltipLabel: "MA 6 kỳ - BQ sử dụng",
+        unit: average.unit,
+        data: movingAverageData,
+        borderColor: "#9333ea", backgroundColor: "#9333ea", borderDash: [2, 2],
+        pointRadius: 2, tension: 0.15, fill: false
     });
     const chartHeading = document.createElement("h4");
     chartHeading.className = "mb-2 text-sm font-semibold text-slate-700";
@@ -1218,6 +1250,20 @@ function biRenderStackBreakdown(content, result, widget, periods = null, product
     const orders = biOrderSummary(result, widget);
     const hasAverage = widget.measure === "quantity" &&
         (average.average !== 0 || average.unit !== "Chưa có ĐVT");
+    const movingAverageMap = new Map();
+    if (periods) {
+        periods.forEach(period => {
+            let total = 0;
+            result.forEach(group => {
+                const cell = group.periods.get(period);
+                if (cell) total += Number(cell.value || 0);
+            });
+            movingAverageMap.set(period, total);
+        });
+    }
+    const movingAverageData = periods ? biMovingAverageSeries(periods, movingAverageMap) : [];
+    const hasMovingAverage = periods && ["quantity", "usage"].includes(widget.measure) &&
+        (movingAverageData.some(value => value !== 0) || movingAverageData.length);
     const chartStockTotals = widget.measure === "usage" ? [] : stockTotals;
     const series = new Map();
     result.forEach(group => group.breakdowns.forEach(breakdown => {
@@ -1277,6 +1323,12 @@ function biRenderStackBreakdown(content, result, widget, periods = null, product
             borderColor: "#f97316", backgroundColor: "#f97316", borderDash: [4, 3],
             pointRadius: 2, fill: false
         });
+        if (hasMovingAverage) datasets.push({
+            type: "line", label: biMovingAverageLabel(widget),
+            data: part.map((period, index) => movingAverageData[periods.indexOf(period)] || 0),
+            borderColor: "#9333ea", backgroundColor: "#9333ea", borderDash: [2, 2],
+            pointRadius: 2, fill: false
+        });
         chartStockTotals.forEach((stock, index) => datasets.push({
             type: "line", label: biStockLabel(stock), data: part.map(() => stock.value),
             borderColor: ["#dc2626", "#d97706", "#7c3aed", "#0891b2"][index % 4],
@@ -1303,7 +1355,11 @@ function biRenderStackBreakdown(content, result, widget, periods = null, product
                     if (hasAverage && item.datasetIndex === averageIndex) {
                         return biAverageLabel(average, widget);
                     }
-                    const firstStockIndex = averageIndex + (hasAverage ? 1 : 0);
+                    const movingAverageIndex = averageIndex + (hasAverage ? 1 : 0);
+                    if (hasMovingAverage && item.datasetIndex === movingAverageIndex) {
+                        return `${biMovingAverageLabel(widget)}: ${item.raw.toLocaleString("vi-VN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} (${item.dataset.unit || average.unit})`;
+                    }
+                    const firstStockIndex = movingAverageIndex + (hasMovingAverage ? 1 : 0);
                     if (item.datasetIndex >= firstStockIndex) {
                         return biStockLabel(chartStockTotals[item.datasetIndex - firstStockIndex]);
                     }
@@ -1324,6 +1380,22 @@ function biRenderTime(content, result, widget, totalUsage = null) {
     const hasProductionTotal = widget.measure === "quantity";
     const stacked = widget.chart === "stack";
     const periods = biPeriodsForRange(biBoard.from, biBoard.to, widget.timeGrain);
+    const movingAverageMap = new Map();
+    periods.forEach(period => {
+        let total = 0;
+        if (widget.measure === "usage" && totalUsage && totalUsage.periods instanceof Map) {
+            total = Number(totalUsage.periods.get(period) || 0);
+        } else {
+            result.forEach(group => {
+                const cell = group.periods.get(period);
+                if (cell) total += Number(cell.value || 0);
+            });
+        }
+        movingAverageMap.set(period, total);
+    });
+    const movingAverageData = biMovingAverageSeries(periods, movingAverageMap);
+    const hasMovingAverage = ["quantity", "usage"].includes(widget.measure) &&
+        (movingAverageData.some(value => value !== 0) || movingAverageData.length);
     const stockTotals = biStockTotals(widget, result);
     const displayStockTotals = widget.measure === "usage" ? [] : stockTotals;
     if (widget.chart === "table") {
@@ -1364,6 +1436,13 @@ function biRenderTime(content, result, widget, totalUsage = null) {
             const row = document.createElement("tr");
             row.className = "border-t font-semibold text-orange-700";
             row.innerHTML = `<td class="p-2 whitespace-nowrap">${esc(biBoard.from)} - ${esc(biBoard.to)}</td><td class="p-2">${esc(biAverageLabel(average, widget))}</td><td class="p-2 text-right whitespace-nowrap">${esc(biAverageSalesValue(average))}</td>${stockTotals.map(() => "<td></td>").join("")}`;
+            body.appendChild(row);
+        }
+        if (hasMovingAverage) {
+            const latest = movingAverageData[movingAverageData.length - 1] || 0;
+            const row = document.createElement("tr");
+            row.className = "border-t font-semibold text-purple-700";
+            row.innerHTML = `<td class="p-2 whitespace-nowrap">${esc(biBoard.from)} - ${esc(biBoard.to)}</td><td class="p-2">${esc(biMovingAverageLabel(widget))}</td><td class="p-2 text-right whitespace-nowrap">${esc(`${latest.toLocaleString("vi-VN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} (${average.unit})`)}</td>${stockTotals.map(() => "<td></td>").join("")}`;
             body.appendChild(row);
         }
         table.appendChild(body);
@@ -1415,6 +1494,16 @@ function biRenderTime(content, result, widget, totalUsage = null) {
                             pointRadius: 2, fill: false
                         }
                     ] : []),
+                    ...(hasMovingAverage ? [
+                        {
+                            type: "line", label: biMovingAverageLabel(widget),
+                            data: part.map(period => movingAverageMap.has(period)
+                                ? movingAverageData[periods.indexOf(period)] || 0
+                                : 0),
+                            borderColor: "#9333ea", backgroundColor: "#9333ea", borderDash: [2, 2],
+                            pointRadius: 2, fill: false
+                        }
+                    ] : []),
                     ...displayStockTotals.map((stock, i) => ({
                         type: "line", label: biStockLabel(stock), data: part.map(() => stock.value),
                         borderColor: ["#dc2626", "#d97706", "#7c3aed", "#0891b2"][i % 4],
@@ -1431,7 +1520,11 @@ function biRenderTime(content, result, widget, totalUsage = null) {
                         if (hasProductionTotal && item.datasetIndex === groups.length + 1) return biOrderPeriodLabel(orders, item.label);
                         const averageIndex = groups.length + (hasProductionTotal ? 2 : 0);
                         if (widget.measure === "quantity" && item.datasetIndex === averageIndex) return biAverageLabel(average, widget);
-                        const firstStockIndex = averageIndex + (widget.measure === "quantity" ? 1 : 0);
+                        const movingAverageIndex = averageIndex + (widget.measure === "quantity" ? 1 : 0);
+                        if (hasMovingAverage && item.datasetIndex === movingAverageIndex) {
+                            return `${biMovingAverageLabel(widget)}: ${item.raw.toLocaleString("vi-VN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} (${average.unit})`;
+                        }
+                        const firstStockIndex = movingAverageIndex + (hasMovingAverage ? 1 : 0);
                         if (item.datasetIndex >= firstStockIndex) {
                             const stock = displayStockTotals[item.datasetIndex - firstStockIndex];
                             return biStockLabel(stock);
