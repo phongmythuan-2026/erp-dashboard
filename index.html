@@ -47,7 +47,7 @@
                 </div>
                 <h3 class="text-xl font-bold text-slate-900">Đăng nhập PEROMA ERP</h3>
                 <p class="mt-1 text-xs font-semibold text-blue-700"
-                   title="Phiên bản đang chạy: KD-MH-SX v100">KD-MH-SX v100</p>
+                   title="Phiên bản đang chạy: KD-MH-SX v101">KD-MH-SX v101</p>
                 <p class="text-sm text-slate-500 mt-1">Đăng nhập bằng tài khoản do quản trị viên cấp</p>
             </div>
             <div class="space-y-4">
@@ -84,8 +84,8 @@
                     <div class="flex items-center space-x-2">
                         <h1 class="font-bold text-base sm:text-lg text-slate-900 truncate">KHSX Manager</h1>
                         <span class="inline-flex shrink-0 items-center rounded-full bg-blue-50 px-2 py-1 text-[10px] font-semibold text-blue-700"
-                              title="Phiên bản đang chạy: KD-MH-SX v100"
-                              aria-label="Phiên bản đang chạy: KD-MH-SX v100">v100</span>
+                              title="Phiên bản đang chạy: KD-MH-SX v101"
+                              aria-label="Phiên bản đang chạy: KD-MH-SX v101">v101</span>
                         <button onclick="logout()" class="inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 shrink-0">
                             <i class="fa-solid fa-right-from-bracket"></i><span>Đăng xuất</span>
                         </button>
@@ -3073,6 +3073,9 @@
             const kw = document.getElementById("searchInput").value.trim().toLocaleLowerCase("vi");
             const singleYear = dashboardActiveSingleYear();
             const adjacentYear = includeAdjacentYear && singleYear ? singleYear - 1 : null;
+            const latestSelectedYear = selectedSalesYears.size
+                ? Math.max(...selectedSalesYears)
+                : Number(getDateInput("toDate").slice(0, 4));
 
             return window.erpBuildSalesReportRows(rawSalesData, rawSalesReturnData).filter(r => {
                 const rowYear = Number(String(r.ngay_ct || "").slice(0, 4));
@@ -3081,9 +3084,7 @@
                 const yearMatches = includeAdjacentYear
                     ? (adjacentYear !== null
                         ? (rowYear === singleYear || rowYear === adjacentYear)
-                        : (!selectedSalesYears.size
-                            ? (rowYear >= fromYear && rowYear <= toYear)
-                            : selectedSalesYears.has(rowYear)))
+                        : (rowYear === latestSelectedYear || rowYear === latestSelectedYear - 1))
                     : (!selectedSalesYears.size
                         ? (rowYear >= fromYear && rowYear <= toYear)
                         : selectedSalesYears.has(rowYear));
@@ -3516,25 +3517,18 @@
         };
 
         function attachDashboardCagr(entries, years, cagrRows, keyFn, valueFn) {
-            if (years.length > 1) {
-                const periods = years.length - 1;
-                return entries.map(entry => ({
-                    ...entry,
-                    cagr: dashboardCagrPercent(entry.byYear[years[0]], entry.byYear[years[years.length - 1]], periods)
-                }));
-            }
-            const singleYear = Number(years[0]);
-            if (!singleYear) return entries.map(entry => ({ ...entry, cagr: null }));
-            const priorYear = singleYear - 1;
+            const latestYear = Number(years[years.length - 1]);
+            if (!latestYear) return entries.map(entry => ({ ...entry, cagr: null }));
+            const priorYear = latestYear - 1;
             const currentByKey = new Map();
             const priorByKey = new Map();
             cagrRows.forEach(row => {
                 const year = Number(String(row.ngay_ct || "").slice(0, 4));
-                if (year !== singleYear && year !== priorYear) return;
+                if (year !== latestYear && year !== priorYear) return;
                 const key = keyFn(row) || "(Trống)";
                 const value = Number(valueFn(row));
                 if (!Number.isFinite(value)) return;
-                const target = year === singleYear ? currentByKey : priorByKey;
+                const target = year === latestYear ? currentByKey : priorByKey;
                 target.set(key, (target.get(key) || 0) + value);
             });
             return entries.map(entry => ({
