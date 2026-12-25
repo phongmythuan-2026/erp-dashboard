@@ -2599,6 +2599,9 @@
 
             const fromDate = getDateInput("fromDate");
             const toDate = getDateInput("toDate");
+            const activeSingleYear = dashboardActiveSingleYear();
+            const loadFromDate = activeSingleYear ? `${activeSingleYear - 1}-01-01` : fromDate;
+            const loadToDate = toDate;
 
             try {
                 if (!fromDate || !toDate || fromDate > toDate) throw new Error("Khoảng ngày không hợp lệ.");
@@ -2612,15 +2615,15 @@
                 let loadedRows, loadedReturnRows;
                 try {
                     [loadedRows, loadedReturnRows] = await Promise.all([
-                        loadPartitioned("ban_hang_so2", fromDate, toDate),
-                        loadPartitioned("ban_hang_tra_lai_so4", fromDate, toDate, true, true)
+                        loadPartitioned("ban_hang_so2", loadFromDate, loadToDate),
+                        loadPartitioned("ban_hang_tra_lai_so4", loadFromDate, loadToDate, true, true)
                     ]);
                 } catch (cacheError) {
                     if (requestId !== dashboardRequestId) return false;
                     console.warn("Cache lỗi, tải trực tiếp:", cacheError);
                     const results = await Promise.all([
-                        api("getData", token, "ban_hang_so2", fromDate, toDate),
-                        api("getData", token, "ban_hang_tra_lai_so4", fromDate, toDate)
+                        api("getData", token, "ban_hang_so2", loadFromDate, loadToDate),
+                        api("getData", token, "ban_hang_tra_lai_so4", loadFromDate, loadToDate)
                     ]);
                     if (results.some(result => !result || result.status !== "success" || !Array.isArray(result.data))) {
                         throw new Error("Apps Script trả về dữ liệu bán hàng hoặc trả lại không hợp lệ.");
@@ -3049,6 +3052,53 @@
             window.addEventListener("resize", () => closeSalesSearch());
         }
 
+        function dashboardActiveSingleYear() {
+            if (selectedSalesYears.size) {
+                const selected = [...selectedSalesYears].sort((a, b) => a - b);
+                return selected.length === 1 ? selected[0] : null;
+            }
+            const fromYear = Number(getDateInput("fromDate").slice(0, 4));
+            const toYear = Number(getDateInput("toDate").slice(0, 4));
+            if (fromYear === toYear && Number.isInteger(fromYear) && fromYear > 0) return fromYear;
+            return null;
+        }
+
+        function dashboardFilteredSalesRows(includeAdjacentYear = false) {
+            const cat = document.getElementById("filterCategory").value;
+            const cat1 = document.getElementById("filterCategory1").value;
+            const businessGroup = document.getElementById("filterBusinessGroup").value;
+            const staff = document.getElementById("filterStaff").value;
+            const ptn = document.getElementById("filterPtn").value;
+            const customer = document.getElementById("filterCustomer").value;
+            const kw = document.getElementById("searchInput").value.trim().toLocaleLowerCase("vi");
+            const singleYear = dashboardActiveSingleYear();
+            const adjacentYear = includeAdjacentYear && singleYear ? singleYear - 1 : null;
+
+            return window.erpBuildSalesReportRows(rawSalesData, rawSalesReturnData).filter(r => {
+                const rowYear = Number(String(r.ngay_ct || "").slice(0, 4));
+                const fromYear = Number(getDateInput("fromDate").slice(0, 4));
+                const toYear = Number(getDateInput("toDate").slice(0, 4));
+                const yearMatches = includeAdjacentYear
+                    ? (adjacentYear !== null
+                        ? (rowYear === singleYear || rowYear === adjacentYear)
+                        : (!selectedSalesYears.size
+                            ? (rowYear >= fromYear && rowYear <= toYear)
+                            : selectedSalesYears.has(rowYear)))
+                    : (!selectedSalesYears.size
+                        ? (rowYear >= fromYear && rowYear <= toYear)
+                        : selectedSalesYears.has(rowYear));
+                return yearMatches &&
+                    (!cat || categoryOf(r) === cat) &&
+                    (!cat1 || category1Of(r) === cat1) &&
+                    (!businessGroup || JSON.stringify(businessGroupOf(r)) === businessGroup) &&
+                    (!staff || (r.ten_nvkd || r.ma_nhomkd) === staff) &&
+                    (!ptn || JSON.stringify(ptnOf(r)) === ptn) &&
+                    (!customer || JSON.stringify(customerIdentity(r)) === customer) &&
+                    (!kw || [r.so_ct, r.ten_kh, r.ma_kh, r.ten_vt, r.ma_vt, ptnOf(r), r.cdate, r.ldate]
+                        .some(value => String(value ?? "").toLocaleLowerCase("vi").includes(kw)));
+            });
+        }
+
         function applyDashboardFilters() {
             const cat = document.getElementById("filterCategory").value;
             const cat1 = document.getElementById("filterCategory1").value;
@@ -3058,8 +3108,13 @@
             const customer = document.getElementById("filterCustomer").value;
             const kw = document.getElementById("searchInput").value.trim().toLocaleLowerCase("vi");
 
-            const matchesFilters = r =>
-                (!selectedSalesYears.size || selectedSalesYears.has(Number(String(r.ngay_ct || "").slice(0, 4)))) &&
+            const fromYear = Number(getDateInput("fromDate").slice(0, 4));
+            const toYear = Number(getDateInput("toDate").slice(0, 4));
+            const matchesFilters = r => {
+                const rowYear = Number(String(r.ngay_ct || "").slice(0, 4));
+                return (!selectedSalesYears.size
+                    ? (rowYear >= fromYear && rowYear <= toYear)
+                    : selectedSalesYears.has(rowYear)) &&
                 (!cat || categoryOf(r) === cat) &&
                 (!cat1 || category1Of(r) === cat1) &&
                 (!businessGroup || JSON.stringify(businessGroupOf(r)) === businessGroup) &&
@@ -3068,6 +3123,7 @@
                 (!customer || JSON.stringify(customerIdentity(r)) === customer) &&
                 (!kw || [r.so_ct, r.ten_kh, r.ma_kh, r.ten_vt, r.ma_vt, ptnOf(r), r.cdate, r.ldate]
                     .some(value => String(value ?? "").toLocaleLowerCase("vi").includes(kw)));
+            };
             const rows = window.erpBuildSalesReportRows(rawSalesData, rawSalesReturnData).filter(matchesFilters);
 
             document.getElementById("recordCountBadge").textContent =
@@ -3423,6 +3479,47 @@
             });
         }
 
+        function dashboardCagrPercent(firstValue, lastValue, periods) {
+            const first = Number(firstValue);
+            const last = Number(lastValue);
+            if (!Number.isFinite(first) || !Number.isFinite(last) || first <= 0 || periods <= 0) return null;
+            return (Math.pow(last / first, 1 / periods) - 1) * 100;
+        }
+
+        function dashboardCagrText(value) {
+            if (value === null || !Number.isFinite(value)) return "Không có CAGR";
+            const sign = value > 0 ? "+" : "";
+            return `${sign}${value.toLocaleString("vi-VN", { maximumFractionDigits: 1 })}% CAGR`;
+        }
+
+        function attachDashboardCagr(entries, years, cagrRows, keyFn, valueFn) {
+            if (years.length > 1) {
+                const periods = years.length - 1;
+                return entries.map(entry => ({
+                    ...entry,
+                    cagr: dashboardCagrPercent(entry.byYear[years[0]], entry.byYear[years[years.length - 1]], periods)
+                }));
+            }
+            const singleYear = Number(years[0]);
+            if (!singleYear) return entries.map(entry => ({ ...entry, cagr: null }));
+            const priorYear = singleYear - 1;
+            const currentByKey = new Map();
+            const priorByKey = new Map();
+            cagrRows.forEach(row => {
+                const year = Number(String(row.ngay_ct || "").slice(0, 4));
+                if (year !== singleYear && year !== priorYear) return;
+                const key = keyFn(row) || "(Trống)";
+                const value = Number(valueFn(row));
+                if (!Number.isFinite(value)) return;
+                const target = year === singleYear ? currentByKey : priorByKey;
+                target.set(key, (target.get(key) || 0) + value);
+            });
+            return entries.map(entry => ({
+                ...entry,
+                cagr: dashboardCagrPercent(priorByKey.get(entry.key || entry.code), currentByKey.get(entry.key || entry.code), 1)
+            }));
+        }
+
         function dashboardYearStackOptions() {
             return {
                 indexAxis: "y",
@@ -3483,6 +3580,9 @@
                 : [...revenue.entries()].map(([code, value]) => ({ code, value }));
             topRevenueEntries.sort((a, b) => b.value - a.value);
             const topRevenue = limitTop(topRevenueEntries, "ptnRevenueTopLimit");
+            const cagrRows = dashboardFilteredSalesRows(true);
+            const topRevenueWithCagr = attachDashboardCagr(topRevenue, years, cagrRows,
+                row => ptnOf(row) || "(Không có mã PTN)", netRevOf);
             const topQuantityEntries = segmentedByYear
                 ? groupSumByYear(rows, row => ptnOf(row) || "(Không có mã PTN)", row => row.sl_ban_sau_tra_lai, years)
                     .map(entry => ({ code: entry.key, value: entry.total, byYear: entry.byYear }))
@@ -3494,13 +3594,20 @@
                     unit: materialsLoaded && materialMap[entry.code] && String(materialMap[entry.code].dvt || "").trim()
                         || "Chưa có ĐVT PTN"
                 }));
+            const topQuantityWithCagr = attachDashboardCagr(topQuantity, years, cagrRows,
+                row => ptnOf(row) || "(Không có mã PTN)",
+                row => row.sl_ban_sau_tra_lai);
             const renderPtnChart = (id, entries, datasetLabel, color, valueLabel) => {
                 const shortName = code => {
                     const text = String(name(code));
                     return text.length > 32 ? `${text.slice(0, 31)}…` : text;
                 };
                 renderRankedCharts(id, entries, 52, part => ({
-                    labels: part.map(entry => [entry.unit ? `${entry.code} (${entry.unit})` : entry.code, shortName(entry.code)]),
+                    labels: part.map(entry => [
+                        entry.unit ? `${entry.code} (${entry.unit})` : entry.code,
+                        shortName(entry.code),
+                        dashboardCagrText(entry.cagr)
+                    ]),
                     datasets: segmentedByYear
                         ? dashboardYearDatasets(part, years)
                         : [{ label: datasetLabel, data: part.map(entry => entry.value), backgroundColor: color, borderRadius: 6 }]
@@ -3521,14 +3628,15 @@
                                 const year = segmentedByYear ? years[item.datasetIndex] : "";
                                 const value = segmentedByYear ? entry.byYear[year] : entry.value;
                                 return `${year || datasetLabel}: ${valueLabel({ ...entry, value })}`;
-                            }
+                            },
+                            afterLabel: item => dashboardCagrText(part[item.dataIndex].cagr)
                         } }
                     }
                 }), `Biểu đồ xếp hạng mã PTN theo ${datasetLabel.toLowerCase()}`);
             };
-            renderPtnChart("ptnRevenueChart", topRevenue,
+            renderPtnChart("ptnRevenueChart", topRevenueWithCagr,
                 "Doanh thu", "#0ea5e9", entry => formatVND(entry.value));
-            renderPtnChart("ptnQuantityChart", topQuantity, "Sản lượng", "#6366f1",
+            renderPtnChart("ptnQuantityChart", topQuantityWithCagr, "Sản lượng", "#6366f1",
                 entry => `${entry.value.toLocaleString("vi-VN", { maximumFractionDigits: 3 })} ${entry.unit}`);
             document.getElementById("ptnRevenueStatus").textContent = [
                 materialsLoaded ? "" : "Chưa tải được danh mục vật tư; không thể tra tên PTN.",
@@ -3683,6 +3791,26 @@
                     backgroundColor: colors[index % colors.length], tension: 0.25, pointRadius: 3
                 };
             });
+            if (monthlyDatasets.length) {
+                const average = monthLabels.map((_, monthIndex) => {
+                    const visibleValues = monthlyDatasets
+                        .map(dataset => dataset.data[monthIndex])
+                        .filter(value => value !== null && Number.isFinite(value));
+                    return visibleValues.length
+                        ? visibleValues.reduce((sum, value) => sum + value, 0) / visibleValues.length
+                        : null;
+                });
+                monthlyDatasets.push({
+                    label: "DS BQ",
+                    data: average,
+                    borderColor: "#0f172a",
+                    backgroundColor: "#0f172a",
+                    borderWidth: 2,
+                    borderDash: [6, 4],
+                    tension: 0.25,
+                    pointRadius: 2
+                });
+            }
             createChart("monthlyRevenueChart", "line", { labels: monthLabels, datasets: monthlyDatasets });
             renderMonthlyCategories(yearRows);
             document.getElementById("monthlyRevenueStatus").textContent = `Theo bộ lọc Dashboard; dữ liệu ${years.length} năm trong khoảng ngày.`;
@@ -3737,9 +3865,11 @@
 
             const years = dashboardReportYears();
             const segmentedByYear = years.length > 1;
+            const selectedCategory = document.getElementById("filterCategory").value;
+            const categoryDimension = selectedCategory ? category1Of : categoryOf;
             let cats = segmentedByYear
-                ? groupSumByYear(rows, categoryOf, netRevOf, years)
-                : groupSum(rows, categoryOf).map(([key, total]) => ({ key, total, byYear: {} }));
+                ? groupSumByYear(rows, categoryDimension, netRevOf, years)
+                : groupSum(rows, categoryDimension).map(([key, total]) => ({ key, total, byYear: {} }));
             if (cats.length > 7) {
                 const otherCats = cats.slice(7);
                 cats = [...cats.slice(0, 7), {
@@ -3806,27 +3936,66 @@
             const staff = segmentedByYear
                 ? limitTop(groupSumByYear(rows, r => r.ten_nvkd || r.ma_nhomkd, netRevOf, years), "staffTopLimit")
                 : limitTop(groupSum(rows, r => r.ten_nvkd || r.ma_nhomkd), "staffTopLimit");
-            renderRankedCharts("channelChart", staff, 36, part => ({
-                labels: segmentedByYear ? part.map(entry => entry.key) : part.map(entry => entry[0]),
+            const cagrRows = dashboardFilteredSalesRows(true);
+            const staffWithCagr = attachDashboardCagr(
+                segmentedByYear ? staff : staff.map(entry => ({ key: entry[0], total: entry[1], value: entry[1], byYear: {} })),
+                years,
+                cagrRows,
+                r => r.ten_nvkd || r.ma_nhomkd,
+                netRevOf
+            );
+            renderRankedCharts("channelChart", staffWithCagr, 36, part => ({
+                labels: segmentedByYear
+                    ? part.map(entry => [entry.key, dashboardCagrText(entry.cagr)])
+                    : part.map(entry => [entry.key, dashboardCagrText(entry.cagr)]),
                 datasets: segmentedByYear
                     ? dashboardYearDatasets(part, years)
-                    : [{ label: 'Doanh số', data: part.map(entry => entry[1]), backgroundColor: '#6366f1', borderRadius: 6 }]
-            }), () => segmentedByYear
-                ? dashboardYearStackOptions()
-                : ({ indexAxis: 'y', scales: { y: { ticks: { autoSkip: false } } } }),
+                    : [{ label: 'Doanh số', data: part.map(entry => entry.value), backgroundColor: '#6366f1', borderRadius: 6 }]
+            }), part => segmentedByYear
+                ? {
+                    ...dashboardYearStackOptions(),
+                    plugins: { legend: { position: "top" }, tooltip: { callbacks: { afterLabel: item =>
+                        dashboardCagrText(part[item.dataIndex].cagr)
+                    } } }
+                }
+                : ({
+                    indexAxis: 'y',
+                    scales: { y: { ticks: { autoSkip: false } } },
+                    plugins: { tooltip: { callbacks: { afterLabel: item =>
+                        dashboardCagrText(part[item.dataIndex].cagr)
+                    } } }
+                }),
             "Xếp hạng doanh thu theo nhân viên kinh doanh");
 
             const cust = segmentedByYear
                 ? limitTop(groupSumByYear(rows, r => r.ten_kh || r.ma_kh, netRevOf, years), "customerTopLimit")
                 : limitTop(groupSum(rows, r => r.ten_kh || r.ma_kh), "customerTopLimit");
-            renderRankedCharts("customerBarChart", cust, 36, part => ({
-                labels: segmentedByYear ? part.map(entry => entry.key) : part.map(entry => entry[0]),
+            const custWithCagr = attachDashboardCagr(
+                segmentedByYear ? cust : cust.map(entry => ({ key: entry[0], total: entry[1], value: entry[1], byYear: {} })),
+                years,
+                cagrRows,
+                r => r.ten_kh || r.ma_kh,
+                netRevOf
+            );
+            renderRankedCharts("customerBarChart", custWithCagr, 36, part => ({
+                labels: part.map(entry => [entry.key, dashboardCagrText(entry.cagr)]),
                 datasets: segmentedByYear
                     ? dashboardYearDatasets(part, years)
-                    : [{ label: 'Doanh số', data: part.map(entry => entry[1]), backgroundColor: '#0ea5e9', borderRadius: 6 }]
-            }), () => segmentedByYear
-                ? dashboardYearStackOptions()
-                : ({ indexAxis: 'y', scales: { y: { ticks: { autoSkip: false } } } }),
+                    : [{ label: 'Doanh số', data: part.map(entry => entry.value), backgroundColor: '#0ea5e9', borderRadius: 6 }]
+            }), part => segmentedByYear
+                ? {
+                    ...dashboardYearStackOptions(),
+                    plugins: { legend: { position: "top" }, tooltip: { callbacks: { afterLabel: item =>
+                        dashboardCagrText(part[item.dataIndex].cagr)
+                    } } }
+                }
+                : ({
+                    indexAxis: 'y',
+                    scales: { y: { ticks: { autoSkip: false } } },
+                    plugins: { tooltip: { callbacks: { afterLabel: item =>
+                        dashboardCagrText(part[item.dataIndex].cagr)
+                    } } }
+                }),
             "Xếp hạng doanh thu theo khách hàng");
         }
 
