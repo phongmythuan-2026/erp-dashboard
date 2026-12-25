@@ -50,7 +50,7 @@
                 </div>
                 <h3 class="text-xl font-bold text-slate-900">Đăng nhập PEROMA ERP</h3>
                 <p class="mt-1 text-xs font-semibold text-blue-700"
-                   title="Phiên bản đang chạy: KD-MH-SX v109">KD-MH-SX v109</p>
+                   title="Phiên bản đang chạy: KD-MH-SX v110">KD-MH-SX v110</p>
                 <p class="text-sm text-slate-500 mt-1">Đăng nhập bằng tài khoản do quản trị viên cấp</p>
             </div>
             <div class="space-y-4">
@@ -87,8 +87,8 @@
                     <div class="flex items-center space-x-2">
                         <h1 class="font-bold text-base sm:text-lg text-slate-900 truncate">KHSX Manager</h1>
                         <span class="inline-flex shrink-0 items-center rounded-full bg-blue-50 px-2 py-1 text-[10px] font-semibold text-blue-700"
-                              title="Phiên bản đang chạy: KD-MH-SX v109"
-                              aria-label="Phiên bản đang chạy: KD-MH-SX v109">v109</span>
+                              title="Phiên bản đang chạy: KD-MH-SX v110"
+                              aria-label="Phiên bản đang chạy: KD-MH-SX v110">v110</span>
                         <button onclick="logout()" class="inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 shrink-0">
                             <i class="fa-solid fa-right-from-bracket"></i><span>Đăng xuất</span>
                         </button>
@@ -355,6 +355,7 @@
                         <div>
                             <p class="text-xs font-bold text-slate-400 uppercase tracking-wider">TỔNG DOANH THU</p>
                             <h3 id="kpiDoanhThu" class="text-xl font-black text-slate-900 mt-1">0 ₫</h3>
+                            <p id="kpiDoanhThuTarget" class="mt-1 text-xs font-semibold text-slate-500"></p>
                         </div>
                         <div class="w-10 h-10 bg-blue-50 text-blue-600 rounded-xl flex items-center justify-center text-lg">
                             <i class="fa-solid fa-sack-dollar"></i>
@@ -406,6 +407,7 @@
                         <div>
                             <p class="text-xs font-bold text-slate-400 uppercase tracking-wider">GIÁ TRỊ TB / ĐƠN (AOV)</p>
                             <h3 id="kpiAOV" class="text-xl font-black text-slate-900 mt-1">0 ₫</h3>
+                            <p id="kpiAOVTarget" class="mt-1 text-xs font-semibold text-slate-500"></p>
                         </div>
                         <div class="w-10 h-10 bg-amber-50 text-amber-600 rounded-xl flex items-center justify-center text-lg">
                             <i class="fa-solid fa-scale-balanced"></i>
@@ -1236,8 +1238,21 @@
         </div>
 
         <div id="screen-users" class="hidden">
-          <div class="grid grid-cols-1 xl:grid-cols-2 gap-6 items-start">
-            <div class="min-w-0 space-y-6">
+          <div class="flex flex-col lg:flex-row gap-4 items-start">
+            <aside class="w-full lg:w-64 shrink-0 bg-white rounded-2xl border border-slate-200 p-2">
+                <nav class="space-y-1" aria-label="Chức năng quản trị">
+                    <button type="button" id="adminTabSync" onclick="switchAdminSection('sync')" class="w-full flex items-center gap-2 px-3 py-2.5 rounded-xl text-left text-sm font-semibold bg-blue-50 text-blue-700">
+                        <i class="fa-solid fa-arrows-rotate w-4"></i><span>Cấu hình đồng bộ SQL</span>
+                    </button>
+                    <button type="button" id="adminTabUsers" onclick="switchAdminSection('users')" class="w-full flex items-center gap-2 px-3 py-2.5 rounded-xl text-left text-sm font-semibold text-slate-600 hover:bg-slate-50">
+                        <i class="fa-solid fa-users-gear w-4"></i><span>Quản lý người dùng</span>
+                    </button>
+                    <button type="button" id="adminTabKpi" onclick="switchAdminSection('kpi')" class="w-full flex items-center gap-2 px-3 py-2.5 rounded-xl text-left text-sm font-semibold text-slate-600 hover:bg-slate-50">
+                        <i class="fa-solid fa-bullseye w-4"></i><span>Khai báo KPI</span>
+                    </button>
+                </nav>
+            </aside>
+            <div id="adminSyncPanel" class="min-w-0 flex-1 space-y-6">
             <section id="syncSettingsSection" class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-4">
                 <div class="flex flex-wrap items-start justify-between gap-3">
                     <div>
@@ -1323,7 +1338,7 @@
                 </div>
             </section>
             </div>
-            <div class="min-w-0 space-y-6">
+            <div id="adminUsersPanel" class="hidden min-w-0 flex-1 space-y-6">
                 <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
                     <div class="flex flex-wrap items-center justify-between gap-3">
                         <div>
@@ -1338,6 +1353,8 @@
                         </div>
                     </div>
                 </section>
+            </div>
+            <div id="adminKpiPanel" class="hidden min-w-0 flex-1 space-y-6">
                 <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
                     <div class="flex flex-wrap items-start justify-between gap-3 mb-4">
                         <div>
@@ -1365,6 +1382,8 @@
                     </div>
                     <p id="kpiSettingsStatus" role="status" class="mt-3 text-xs text-slate-500"></p>
                 </section>
+            </div>
+            <div id="adminUsersTablePanel" class="hidden min-w-0 flex-1 space-y-6">
                 <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
                     <div class="tbl-wrap rounded-xl border border-slate-200">
                         <table class="w-full text-left text-sm text-slate-700">
@@ -1727,8 +1746,33 @@
                 loadDashboardData();
             }
             window.scrollTo({ top: 0 });
-            if (tabName === "users") { loadManagedUsers(); loadKpiSettings(); loadSyncSettings(); }
+            if (tabName === "users") {
+                switchAdminSection("sync");
+                loadManagedUsers();
+            }
             if (tabName === "bi") biOpen();
+        }
+
+        function switchAdminSection(section) {
+            const panels = {
+                sync: ["adminSyncPanel"],
+                users: ["adminUsersPanel", "adminUsersTablePanel"],
+                kpi: ["adminKpiPanel"]
+            };
+            ["adminSyncPanel", "adminUsersPanel", "adminUsersTablePanel", "adminKpiPanel"].forEach(id => {
+                document.getElementById(id).classList.toggle("hidden", !(panels[section] || []).includes(id));
+            });
+            ["sync", "users", "kpi"].forEach(name => {
+                const button = document.getElementById(`adminTab${name === "sync" ? "Sync" : name === "users" ? "Users" : "Kpi"}`);
+                const active = name === section;
+                button.classList.toggle("bg-blue-50", active);
+                button.classList.toggle("text-blue-700", active);
+                button.classList.toggle("text-slate-600", !active);
+                button.classList.toggle("hover:bg-slate-50", !active);
+            });
+            if (section === "users") loadManagedUsers();
+            if (section === "kpi") loadKpiSettings();
+            if (section === "sync") loadSyncSettings();
         }
 
         function toggleNavMenu(id) {
@@ -3390,6 +3434,9 @@
 
             const kpiCagr = document.getElementById("kpiDong");
             const kpiCagrLabel = document.getElementById("kpiDongLabel");
+            kpiCagr.removeAttribute("title");
+            document.getElementById("kpiDoanhThuTarget").textContent = "";
+            document.getElementById("kpiAOVTarget").textContent = "";
             const selectedYears = selectedSalesYears.size
                 ? [...selectedSalesYears].sort((a, b) => a - b)
                 : [];
@@ -3405,6 +3452,9 @@
             document.getElementById("kpiDoanhThu").innerText = proratedRevenueTarget !== null
                 ? `${formatVND(rev)} (${dashboardPercentText(revenueAchievement)})`
                 : formatVND(rev);
+            document.getElementById("kpiDoanhThuTarget").innerText = proratedRevenueTarget !== null
+                ? `Mục tiêu kỳ: ${formatVND(proratedRevenueTarget)}`
+                : "";
             if (effectiveYears.length > 1) {
                 kpiCagrLabel.textContent = "Doanh thu BQ/năm:";
                 kpiCagr.innerText = formatVND(rev / effectiveYears.length);
@@ -3430,6 +3480,7 @@
                     const cagrTarget = Number(kpiTarget.cagrTarget);
                     const cagrAchievement = dashboardAchievement(revenueCagr, cagrTarget);
                     if (cagrAchievement !== null) cagrText += ` (${dashboardPercentText(cagrAchievement)})`;
+                    kpiCagr.title = `Mục tiêu CAGR: ${cagrTarget.toLocaleString("vi-VN", { maximumFractionDigits: 1 })}%`;
                 }
                 kpiCagr.innerText = cagrText;
                 kpiCagr.className = revenueCagr === null
@@ -3445,6 +3496,9 @@
             document.getElementById("kpiAOV").innerText = aovAchievement !== null
                 ? `${formatVND(aov)} (${dashboardPercentText(aovAchievement)})`
                 : formatVND(aov);
+            document.getElementById("kpiAOVTarget").innerText = kpiTarget && Number(kpiTarget.aovTarget) > 0
+                ? `Mục tiêu AOV: ${formatVND(Number(kpiTarget.aovTarget))}`
+                : "";
             document.getElementById("kpiKhachHang").innerText = cust.toLocaleString('vi-VN') + " KH";
         }
 
