@@ -1339,6 +1339,33 @@
                     </div>
                 </section>
                 <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+                    <div class="flex flex-wrap items-start justify-between gap-3 mb-4">
+                        <div>
+                            <h2 class="font-bold text-slate-900 text-base">Khai báo KPI theo năm</h2>
+                            <p class="text-xs text-slate-500 mt-1">KPI doanh thu, CAGR và giá trị trung bình trên đơn hàng dùng cho Dashboard.</p>
+                        </div>
+                        <div class="flex gap-2">
+                            <button type="button" onclick="addKpiYear()" class="px-3 py-2 border border-slate-300 rounded-lg text-xs font-semibold">+ Thêm năm</button>
+                            <button type="button" onclick="saveKpiSettings()" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm font-semibold">Lưu KPI</button>
+                        </div>
+                    </div>
+                    <div class="tbl-wrap rounded-xl border border-slate-200">
+                        <table class="w-full text-left text-xs text-slate-700">
+                            <thead class="bg-slate-50 text-slate-500 border-b border-slate-200">
+                                <tr>
+                                    <th class="p-2">Năm</th>
+                                    <th class="p-2">Doanh thu mục tiêu (đ)</th>
+                                    <th class="p-2">CAGR mục tiêu (%)</th>
+                                    <th class="p-2">AOV mục tiêu (đ)</th>
+                                    <th class="p-2"></th>
+                                </tr>
+                            </thead>
+                            <tbody id="kpiSettingsBody"></tbody>
+                        </table>
+                    </div>
+                    <p id="kpiSettingsStatus" role="status" class="mt-3 text-xs text-slate-500"></p>
+                </section>
+                <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
                     <div class="tbl-wrap rounded-xl border border-slate-200">
                         <table class="w-full text-left text-sm text-slate-700">
                             <thead class="bg-slate-50 text-xs font-bold text-slate-500 border-b border-slate-200">
@@ -1588,6 +1615,7 @@
         const salesMonthsByTable = new Map();
         let dashboardRequestId = 0;
         let selectedSalesYears = new Set();
+        let dashboardKpiSettings = [];
         let materialMap = {};
         let materialsLoaded = false;
         let chartInstances = {};
@@ -1699,7 +1727,7 @@
                 loadDashboardData();
             }
             window.scrollTo({ top: 0 });
-            if (tabName === "users") { loadManagedUsers(); loadSyncSettings(); }
+            if (tabName === "users") { loadManagedUsers(); loadKpiSettings(); loadSyncSettings(); }
             if (tabName === "bi") biOpen();
         }
 
@@ -1986,6 +2014,68 @@
                 managedDepartments = [];
                 renderDepartmentOptions();
                 reportDataError("Lỗi tải danh sách bộ phận từ SQL", error);
+            }
+        }
+
+        async function loadKpiSettings() {
+            if (!isAdmin()) return;
+            const status = document.getElementById("kpiSettingsStatus");
+            status.textContent = "Đang tải KPI...";
+            try {
+                const result = await api("listKpiSettings", getSessionToken());
+                dashboardKpiSettings = Array.isArray(result) ? result : [];
+                renderKpiSettings();
+                status.textContent = `Đã tải ${dashboardKpiSettings.length} năm KPI.`;
+            } catch (error) {
+                status.textContent = "Chưa tải được KPI.";
+                reportDataError("Lỗi tải cấu hình KPI", error);
+            }
+        }
+
+        function renderKpiSettings() {
+            const body = document.getElementById("kpiSettingsBody");
+            const settings = dashboardKpiSettings.slice().sort((a, b) => Number(b.year) - Number(a.year));
+            body.innerHTML = settings.map((item, index) => `
+                <tr data-kpi-index="${index}">
+                    <td class="p-2"><input type="number" min="2000" max="2100" step="1" class="kpi-year w-20 px-2 py-1 border border-slate-300 rounded" value="${Number(item.year || 0)}"></td>
+                    <td class="p-2"><input type="number" min="0" step="1" class="kpi-revenue w-36 px-2 py-1 border border-slate-300 rounded" value="${Number(item.revenueTarget || 0)}"></td>
+                    <td class="p-2"><input type="number" min="0" step="0.1" class="kpi-cagr w-24 px-2 py-1 border border-slate-300 rounded" value="${Number(item.cagrTarget || 0)}"></td>
+                    <td class="p-2"><input type="number" min="0" step="1" class="kpi-aov w-36 px-2 py-1 border border-slate-300 rounded" value="${Number(item.aovTarget || 0)}"></td>
+                    <td class="p-2 text-right"><button type="button" onclick="this.closest('tr').remove()" class="px-2 py-1 text-red-600 hover:bg-red-50 rounded" title="Xóa"><i class="fa-solid fa-trash"></i></button></td>
+                </tr>`).join("");
+        }
+
+        function addKpiYear() {
+            const body = document.getElementById("kpiSettingsBody");
+            const nextYear = new Date().getFullYear();
+            body.insertAdjacentHTML("afterbegin", `
+                <tr>
+                    <td class="p-2"><input type="number" min="2000" max="2100" step="1" class="kpi-year w-20 px-2 py-1 border border-slate-300 rounded" value="${nextYear}"></td>
+                    <td class="p-2"><input type="number" min="0" step="1" class="kpi-revenue w-36 px-2 py-1 border border-slate-300 rounded" value="0"></td>
+                    <td class="p-2"><input type="number" min="0" step="0.1" class="kpi-cagr w-24 px-2 py-1 border border-slate-300 rounded" value="0"></td>
+                    <td class="p-2"><input type="number" min="0" step="1" class="kpi-aov w-36 px-2 py-1 border border-slate-300 rounded" value="0"></td>
+                    <td class="p-2 text-right"><button type="button" onclick="this.closest('tr').remove()" class="px-2 py-1 text-red-600 hover:bg-red-50 rounded" title="Xóa"><i class="fa-solid fa-trash"></i></button></td>
+                </tr>`);
+        }
+
+        async function saveKpiSettings() {
+            if (!isAdmin()) return;
+            const settings = [...document.querySelectorAll("#kpiSettingsBody tr")].map(row => ({
+                year: Number(row.querySelector(".kpi-year").value),
+                revenueTarget: Number(row.querySelector(".kpi-revenue").value),
+                cagrTarget: Number(row.querySelector(".kpi-cagr").value),
+                aovTarget: Number(row.querySelector(".kpi-aov").value)
+            }));
+            const status = document.getElementById("kpiSettingsStatus");
+            status.textContent = "Đang lưu KPI...";
+            try {
+                dashboardKpiSettings = await api("saveKpiSettings", getSessionToken(), settings);
+                renderKpiSettings();
+                status.textContent = "Đã lưu cấu hình KPI.";
+                applyDashboardFilters();
+            } catch (error) {
+                status.textContent = "Lưu KPI thất bại.";
+                reportDataError("Lỗi lưu cấu hình KPI", error);
             }
         }
 
@@ -2635,6 +2725,16 @@
                 return false;
             }
 
+            try {
+                const kpiResult = await api("getData", token, "kpi_settings");
+                if (kpiResult && kpiResult.status === "success" && Array.isArray(kpiResult.data)) {
+                    dashboardKpiSettings = kpiResult.data;
+                }
+            } catch (error) {
+                dashboardKpiSettings = [];
+                console.warn("Không tải được cấu hình KPI:", error);
+            }
+
             const fromDate = getDateInput("fromDate");
             const toDate = getDateInput("toDate");
             const activeSingleYear = dashboardActiveSingleYear();
@@ -3176,6 +3276,44 @@
             renderMonthlyRevenue(rows);
         }
 
+        function dashboardKpiTarget(year) {
+            return dashboardKpiSettings.find(item => Number(item.year) === Number(year)) || null;
+        }
+
+        function dashboardInclusiveReportDays(fromDate, toDate) {
+            const from = new Date(`${fromDate}T00:00:00`);
+            const to = new Date(`${toDate}T00:00:00`);
+            if (!Number.isFinite(from.getTime()) || !Number.isFinite(to.getTime()) || to < from) return 0;
+            return Math.floor((to - from) / 86400000) + 1;
+        }
+
+        function dashboardProratedRevenueTarget(year) {
+            const target = dashboardKpiTarget(year);
+            if (!target || !Number.isFinite(Number(target.revenueTarget))) return null;
+            const annualTarget = Number(target.revenueTarget);
+            if (annualTarget <= 0) return null;
+            const fromDate = getDateInput("fromDate");
+            const toDate = getDateInput("toDate");
+            if (String(fromDate).slice(0, 4) !== String(year) ||
+                String(toDate).slice(0, 4) !== String(year)) return null;
+            const daysInYear = 365 + (new Date(year, 1, 29).getMonth() === 1 ? 1 : 0);
+            const reportDays = dashboardInclusiveReportDays(fromDate, toDate);
+            return annualTarget / daysInYear * reportDays;
+        }
+
+        function dashboardAchievement(actual, target) {
+            const actualValue = Number(actual);
+            const targetValue = Number(target);
+            if (!Number.isFinite(actualValue) || !Number.isFinite(targetValue) || targetValue <= 0) return null;
+            return actualValue / targetValue * 100;
+        }
+
+        function dashboardPercentText(value) {
+            return value === null || !Number.isFinite(value)
+                ? ""
+                : `${value.toLocaleString("vi-VN", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%`;
+        }
+
         function renderKPIs(rows) {
             const rev = sumBy(rows, netRevOf);
             const salesRows = rows.filter(row => !row.__salesReturn);
@@ -3188,7 +3326,6 @@
             const cust = new Set(rows.map(r => r.ma_kh).filter(Boolean)).size;
             const pct = (a, b) => (b > 0 ? (a / b * 100).toFixed(1) : "0.0") + "%";
 
-            document.getElementById("kpiDoanhThu").innerText = formatVND(rev);
             const kpiCagr = document.getElementById("kpiDong");
             const kpiCagrLabel = document.getElementById("kpiDongLabel");
             const selectedYears = selectedSalesYears.size
@@ -3199,6 +3336,13 @@
             const effectiveYears = selectedYears.length
                 ? selectedYears
                 : salesAvailableYears.filter(year => year >= fromYear && year <= toYear);
+            const singleYear = effectiveYears.length === 1 ? effectiveYears[0] : null;
+            const kpiTarget = singleYear ? dashboardKpiTarget(singleYear) : null;
+            const proratedRevenueTarget = singleYear ? dashboardProratedRevenueTarget(singleYear) : null;
+            const revenueAchievement = dashboardAchievement(rev, proratedRevenueTarget);
+            document.getElementById("kpiDoanhThu").innerText = proratedRevenueTarget !== null
+                ? `${formatVND(rev)} (${dashboardPercentText(revenueAchievement)})`
+                : formatVND(rev);
             if (effectiveYears.length > 1) {
                 kpiCagrLabel.textContent = "Doanh thu BQ/năm:";
                 kpiCagr.innerText = formatVND(rev / effectiveYears.length);
@@ -3217,9 +3361,15 @@
                 const revenueCagr = latestRevenue > 0 && priorRevenue > 0
                     ? (latestRevenue / priorRevenue - 1) * 100
                     : null;
-                kpiCagr.innerText = revenueCagr === null
+                let cagrText = revenueCagr === null
                     ? "—"
                     : `${revenueCagr > 0 ? "+" : ""}${revenueCagr.toLocaleString("vi-VN", { maximumFractionDigits: 1 })}%`;
+                if (revenueCagr !== null && kpiTarget) {
+                    const cagrTarget = Number(kpiTarget.cagrTarget);
+                    const cagrAchievement = dashboardAchievement(revenueCagr, cagrTarget);
+                    if (cagrAchievement !== null) cagrText += ` (${dashboardPercentText(cagrAchievement)})`;
+                }
+                kpiCagr.innerText = cagrText;
                 kpiCagr.className = revenueCagr === null
                     ? "text-slate-700"
                     : revenueCagr >= 0 ? "text-emerald-600" : "text-red-500";
@@ -3228,7 +3378,11 @@
             document.getElementById("kpiCKRate").innerText = pct(ck, gross);
             document.getElementById("kpiDonHang").innerText = orders.toLocaleString('vi-VN') + " đơn";
             document.getElementById("kpiReturnRate").innerText = pct(ret, gross);
-            document.getElementById("kpiAOV").innerText = formatVND(orders > 0 ? rev / orders : 0);
+            const aov = orders > 0 ? rev / orders : 0;
+            const aovAchievement = kpiTarget ? dashboardAchievement(aov, Number(kpiTarget.aovTarget)) : null;
+            document.getElementById("kpiAOV").innerText = aovAchievement !== null
+                ? `${formatVND(aov)} (${dashboardPercentText(aovAchievement)})`
+                : formatVND(aov);
             document.getElementById("kpiKhachHang").innerText = cust.toLocaleString('vi-VN') + " KH";
         }
 
@@ -3922,10 +4076,31 @@
                     backgroundColor: colors[index % colors.length], tension: 0.25, pointRadius: 3
                 };
             });
+            const singleYear = dashboardActiveSingleYear();
+            if (singleYear) {
+                const kpiTarget = dashboardKpiTarget(singleYear);
+                const annualTarget = kpiTarget ? Number(kpiTarget.revenueTarget) : 0;
+                if (annualTarget > 0) {
+                    monthlyDatasets.push({
+                        label: "KPI bình quân/tháng",
+                        data: monthLabels.map((_, monthIndex) =>
+                            isDashboardMonthVisible(`${singleYear}-${monthLabels[monthIndex]}`)
+                                ? annualTarget / 12 / 1e9
+                                : null),
+                        borderColor: "#d97706",
+                        backgroundColor: "#d97706",
+                        borderWidth: 2,
+                        borderDash: [8, 4],
+                        tension: 0,
+                        pointRadius: 2
+                    });
+                }
+            }
             if (monthlyDatasets.length) {
                 const averageByMonth = monthLabels.map((_, monthIndex) => {
                     const visibleValues = monthlyDatasets
-                        .filter(dataset => !dataset.label || /^DS BQ$/.test(dataset.label) === false)
+                        .filter(dataset => !dataset.label ||
+                            (!/^DS BQ$/.test(dataset.label) && !/^KPI bình quân\/tháng$/.test(dataset.label)))
                         .map(dataset => dataset.data[monthIndex])
                         .filter(value => value !== null && Number.isFinite(value));
                     return visibleValues.length

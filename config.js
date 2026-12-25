@@ -1,3 +1,3 @@
 window.ERP_CONFIG = Object.freeze({
-  appsScriptUrl: "https://script.google.com/macros/s/AKfycbxvlDaAHE6LkAUch1aflFa8y-tXepDQIdX60v9Tram6ZxHOrQRrQs8jqPI64RDOHEXWqA/exec"
+  appsScriptUrl: "https://script.google.com/macros/s/AKfycbxM2-lCV7__OBc4G9jUGSMHJ_L3jaZNHNSMhOwxBYyXdCIKNI5FIk9JYM7BmhVk659tcg/exec"
 });
