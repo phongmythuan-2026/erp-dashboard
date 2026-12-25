@@ -50,7 +50,7 @@
                 </div>
                 <h3 class="text-xl font-bold text-slate-900">Đăng nhập PEROMA ERP</h3>
                 <p class="mt-1 text-xs font-semibold text-blue-700"
-                   title="Phiên bản đang chạy: KD-MH-SX v111">KD-MH-SX v111</p>
+                   title="Phiên bản đang chạy: KD-MH-SX v112">KD-MH-SX v112</p>
                 <p class="text-sm text-slate-500 mt-1">Đăng nhập bằng tài khoản do quản trị viên cấp</p>
             </div>
             <div class="space-y-4">
@@ -87,8 +87,8 @@
                     <div class="flex items-center space-x-2">
                         <h1 class="font-bold text-base sm:text-lg text-slate-900 truncate">KHSX Manager</h1>
                         <span class="inline-flex shrink-0 items-center rounded-full bg-blue-50 px-2 py-1 text-[10px] font-semibold text-blue-700"
-                              title="Phiên bản đang chạy: KD-MH-SX v111"
-                              aria-label="Phiên bản đang chạy: KD-MH-SX v111">v111</span>
+                              title="Phiên bản đang chạy: KD-MH-SX v112"
+                              aria-label="Phiên bản đang chạy: KD-MH-SX v112">v112</span>
                         <button onclick="logout()" class="inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 shrink-0">
                             <i class="fa-solid fa-right-from-bracket"></i><span>Đăng xuất</span>
                         </button>
@@ -1338,22 +1338,6 @@
                 </div>
             </section>
             </div>
-            <div id="adminUsersPanel" class="hidden min-w-0 flex-1 space-y-6">
-                <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
-                    <div class="flex flex-wrap items-center justify-between gap-3">
-                        <div>
-                            <h2 class="font-bold text-slate-900 text-base">Quản lý người dùng</h2>
-                            <p class="text-xs text-slate-500 mt-1">Chỉ admin được tạo tài khoản, đổi vai trò hoặc đặt lại mật khẩu.</p>
-                        </div>
-                        <div class="flex flex-wrap gap-2">
-                        <button type="button" onclick="exportCurrentScreen()" class="px-3 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-semibold whitespace-nowrap"><i class="fa-solid fa-file-export mr-1"></i>Xuất báo cáo</button>
-                        <button type="button" onclick="openUserForm()" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm font-semibold whitespace-nowrap">
-                            <i class="fa-solid fa-plus mr-1"></i>Tạo mới user
-                        </button>
-                        </div>
-                    </div>
-                </section>
-            </div>
             <div id="adminKpiPanel" class="hidden min-w-0 flex-1 space-y-6">
                 <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
                     <div class="flex flex-wrap items-start justify-between gap-3 mb-4">
@@ -1385,6 +1369,18 @@
             </div>
             <div id="adminUsersTablePanel" class="hidden min-w-0 flex-1 space-y-6">
                 <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+                    <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+                        <div>
+                            <h2 class="font-bold text-slate-900 text-base">Quản lý người dùng</h2>
+                            <p class="text-xs text-slate-500 mt-1">Chỉ admin được tạo tài khoản, đổi vai trò hoặc đặt lại mật khẩu.</p>
+                        </div>
+                        <div class="flex flex-wrap gap-2">
+                            <button type="button" onclick="exportCurrentScreen()" class="px-3 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-semibold whitespace-nowrap"><i class="fa-solid fa-file-export mr-1"></i>Xuất báo cáo</button>
+                            <button type="button" onclick="openUserForm()" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm font-semibold whitespace-nowrap">
+                                <i class="fa-solid fa-plus mr-1"></i>Tạo mới user
+                            </button>
+                        </div>
+                    </div>
                     <div class="tbl-wrap rounded-xl border border-slate-200">
                         <table class="w-full text-left text-sm text-slate-700">
                             <thead class="bg-slate-50 text-xs font-bold text-slate-500 border-b border-slate-200">
@@ -1756,10 +1752,10 @@
         function switchAdminSection(section) {
             const panels = {
                 sync: ["adminSyncPanel"],
-                users: ["adminUsersPanel", "adminUsersTablePanel"],
+                users: ["adminUsersTablePanel"],
                 kpi: ["adminKpiPanel"]
             };
-            ["adminSyncPanel", "adminUsersPanel", "adminUsersTablePanel", "adminKpiPanel"].forEach(id => {
+            ["adminSyncPanel", "adminUsersTablePanel", "adminKpiPanel"].forEach(id => {
                 document.getElementById(id).classList.toggle("hidden", !(panels[section] || []).includes(id));
             });
             ["sync", "users", "kpi"].forEach(name => {
