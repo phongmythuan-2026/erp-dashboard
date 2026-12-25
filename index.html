@@ -50,7 +50,7 @@
                 </div>
                 <h3 class="text-xl font-bold text-slate-900">Đăng nhập PEROMA ERP</h3>
                 <p class="mt-1 text-xs font-semibold text-blue-700"
-                   title="Phiên bản đang chạy: KD-MH-SX v110">KD-MH-SX v110</p>
+                   title="Phiên bản đang chạy: KD-MH-SX v111">KD-MH-SX v111</p>
                 <p class="text-sm text-slate-500 mt-1">Đăng nhập bằng tài khoản do quản trị viên cấp</p>
             </div>
             <div class="space-y-4">
@@ -87,8 +87,8 @@
                     <div class="flex items-center space-x-2">
                         <h1 class="font-bold text-base sm:text-lg text-slate-900 truncate">KHSX Manager</h1>
                         <span class="inline-flex shrink-0 items-center rounded-full bg-blue-50 px-2 py-1 text-[10px] font-semibold text-blue-700"
-                              title="Phiên bản đang chạy: KD-MH-SX v110"
-                              aria-label="Phiên bản đang chạy: KD-MH-SX v110">v110</span>
+                              title="Phiên bản đang chạy: KD-MH-SX v111"
+                              aria-label="Phiên bản đang chạy: KD-MH-SX v111">v111</span>
                         <button onclick="logout()" class="inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 shrink-0">
                             <i class="fa-solid fa-right-from-bracket"></i><span>Đăng xuất</span>
                         </button>
@@ -3455,6 +3455,9 @@
             document.getElementById("kpiDoanhThuTarget").innerText = proratedRevenueTarget !== null
                 ? `Mục tiêu kỳ: ${formatVND(proratedRevenueTarget)}`
                 : "";
+            document.getElementById("kpiDoanhThu").title = proratedRevenueTarget !== null
+                ? `Doanh thu thực đạt ${dashboardPercentText(revenueAchievement)} so với KPI`
+                : "";
             if (effectiveYears.length > 1) {
                 kpiCagrLabel.textContent = "Doanh thu BQ/năm:";
                 kpiCagr.innerText = formatVND(rev / effectiveYears.length);
@@ -3481,6 +3484,8 @@
                     const cagrAchievement = dashboardAchievement(revenueCagr, cagrTarget);
                     if (cagrAchievement !== null) cagrText += ` (${dashboardPercentText(cagrAchievement)})`;
                     kpiCagr.title = `Mục tiêu CAGR: ${cagrTarget.toLocaleString("vi-VN", { maximumFractionDigits: 1 })}%`;
+                } else {
+                    kpiCagr.removeAttribute("title");
                 }
                 kpiCagr.innerText = cagrText;
                 kpiCagr.className = revenueCagr === null
@@ -3498,6 +3503,9 @@
                 : formatVND(aov);
             document.getElementById("kpiAOVTarget").innerText = kpiTarget && Number(kpiTarget.aovTarget) > 0
                 ? `Mục tiêu AOV: ${formatVND(Number(kpiTarget.aovTarget))}`
+                : "";
+            document.getElementById("kpiAOV").title = kpiTarget && Number(kpiTarget.aovTarget) > 0
+                ? `AOV thực đạt ${dashboardPercentText(aovAchievement)} so với KPI`
                 : "";
             document.getElementById("kpiKhachHang").innerText = cust.toLocaleString('vi-VN') + " KH";
         }
