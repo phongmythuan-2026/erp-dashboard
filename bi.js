@@ -21,8 +21,10 @@ let biMaterials = {};
 let biStockRows = null;
 let biStockUpdatedAt = "";
 let biStockPromise = null;
-let biStockRefreshPromise = null;
 let biStockError = "";
+let biStockLoadedSkuCodes = new Set();
+let biStockLoadedPtnCodes = new Set();
+let biStockAggregatedPtnCodes = new Set();
 let biOwner = null;
 let biGeneration = 0;
 let biBusy = false;
@@ -144,10 +146,7 @@ function biReset() {
     biSupplyPromise = null;
     biSupplyError = "";
     biMaterials = {};
-    biStockRows = null;
-    biStockUpdatedAt = "";
-    biStockPromise = null;
-    biStockError = "";
+    biClearStockCache();
     biMaterialFilterOptionCache = {};
     biOwner = null;
     biDirty = false;
@@ -165,6 +164,16 @@ function biReset() {
     biSetStatus("Chưa tải bảng.");
 }
 
+function biClearStockCache() {
+    biStockRows = null;
+    biStockUpdatedAt = "";
+    biStockPromise = null;
+    biStockError = "";
+    biStockLoadedSkuCodes = new Set();
+    biStockLoadedPtnCodes = new Set();
+    biStockAggregatedPtnCodes = new Set();
+}
+
 function biHasUnsavedChanges() {
     return !!biBoard && (biDirty || document.getElementById("biFrom").value !== biBoard.from ||
         document.getElementById("biTo").value !== biBoard.to ||
@@ -178,54 +187,21 @@ window.addEventListener("beforeunload", event => {
 
 async function biOpen() {
     if (!currentUser || !getSessionToken()) return openAuthModal();
-    try {
-        await biRefreshStockOnOpen();
-    } catch (error) {
-        reportDataError("Lỗi làm mới tồn kho khi mở B.I", error);
-        if (biBoard) biSetStatus(`Không làm mới được tồn kho; đang dùng snapshot hiện có${biStockUpdatedAt ? ` (${biStockUpdatedAt})` : ""}.`);
-    }
     if (biBoard && biOwner === currentUser.useremail) {
+        if (biStockPromise) await biStockPromise;
+        biClearStockCache();
         if (biBoard.autoTo && biBoard.to !== biDateAfterDays(biBoard.daysAhead) &&
             document.getElementById("biFrom").value === biBoard.from &&
             document.getElementById("biTo").value === biBoard.to &&
             document.getElementById("biDaysAhead").value === String(biBoard.daysAhead)) {
             document.getElementById("biTo").value = biDateAfterDays(biBoard.daysAhead);
             await biApplyDates(true);
+        } else {
+            biRender();
         }
         return;
     }
     await biLoadBoard();
-}
-
-function biRefreshStockOnOpen() {
-    if (biStockRefreshPromise) return biStockRefreshPromise;
-    const generation = biGeneration;
-    const refreshPromise = Promise.resolve().then(async () => {
-        try {
-            biSetStatus("Đang làm mới bảng tồn kho chung từ SQL...");
-            const result = await api("refreshStockData", getSessionToken());
-            if (generation !== biGeneration) return;
-            if (!result || result.ok !== true || !Number.isInteger(result.rowCount) || result.rowCount < 0) {
-                throw new Error("SQL không xác nhận kết quả tải tồn kho hợp lệ.");
-            }
-            if (biBoard) {
-                if (biStockPromise) await biStockPromise;
-                if (generation !== biGeneration) return;
-                const response = await api("getData", getSessionToken(), "ton_kho");
-                if (generation !== biGeneration) return;
-                const stockData = biParseStockData(response);
-                biStockRows = stockData.rows;
-                biStockUpdatedAt = stockData.updatedAt;
-                biStockError = "";
-                biRender();
-            }
-            biSetStatus(`Đã làm mới bảng tồn kho chung: ${result.rowCount.toLocaleString("vi-VN")} dòng${biStockUpdatedAt ? `; cập nhật ${biStockUpdatedAt}` : ""}.`);
-        } finally {
-            if (biStockRefreshPromise === refreshPromise) biStockRefreshPromise = null;
-        }
-    });
-    biStockRefreshPromise = refreshPromise;
-    return refreshPromise;
 }
 
 async function biLoadBoard() {
@@ -245,10 +221,7 @@ async function biLoadBoard() {
     biPurchaseProposalAvailable = null;
     biSupplyPromise = null;
     biSupplyError = "";
-    biStockRows = null;
-    biStockUpdatedAt = "";
-    biStockPromise = null;
-    biStockError = "";
+    biClearStockCache();
     biMaterialFilterOptionCache = {};
     biBoard = null;
     document.getElementById("biWidgets").innerHTML = "";
@@ -406,41 +379,102 @@ function biLoadSupplyRows() {
     return biSupplyPromise;
 }
 
-function biLoadStock() {
-    if (biStockRows !== null || biStockPromise) return biStockPromise;
+function biLoadStock(throwOnError = false) {
+    if (biStockPromise) return biStockPromise;
     const generation = biGeneration;
-    biStockPromise = (async () => {
+    const required = biStockCodesForBoard();
+    const missingSkuCodes = [...required.sku].filter(code => !biStockLoadedSkuCodes.has(code));
+    const missingPtnCodes = [...required.ptn].filter(code => !biStockLoadedPtnCodes.has(code));
+    if (!missingSkuCodes.length && !missingPtnCodes.length) {
+        if (biStockRows === null) {
+            biStockRows = [];
+            Promise.resolve().then(() => {
+                if (generation === biGeneration) biRender();
+            });
+        }
+        return null;
+    }
+
+    biStockError = "";
+    let loadPromise;
+    loadPromise = Promise.resolve().then(async () => {
         try {
-            const response = await api("getData", getSessionToken(), "ton_kho");
-            if (generation !== biGeneration) return;
-            if (!response || response.status !== "success" || !Array.isArray(response.data)) {
-                throw new Error("Dữ liệu ton_kho.json trả về không hợp lệ.");
+            while (generation === biGeneration) {
+                const currentRequired = biStockCodesForBoard();
+                const groups = [
+                    { stockBy: "sku", codes: [...currentRequired.sku].filter(code => !biStockLoadedSkuCodes.has(code)).sort() },
+                    { stockBy: "ptn", codes: [...currentRequired.ptn].filter(code => !biStockLoadedPtnCodes.has(code)).sort() }
+                ];
+                if (groups.every(group => !group.codes.length)) break;
+                for (const group of groups) {
+                    for (let offset = 0; offset < group.codes.length; offset += 100) {
+                        const codes = group.codes.slice(offset, offset + 100);
+                        const response = await api("getBiStockRows", getSessionToken(), group.stockBy, codes);
+                        if (generation !== biGeneration) return;
+                        const stockData = biParseStockData(response);
+                        if (biStockRows === null) biStockRows = [];
+                        biStockRows.push(...stockData.rows);
+                        const loadedCodes = group.stockBy === "sku" ? biStockLoadedSkuCodes : biStockLoadedPtnCodes;
+                        codes.forEach(code => loadedCodes.add(code));
+                        if (group.stockBy === "ptn") {
+                            codes.forEach(code => biStockAggregatedPtnCodes.add(code));
+                        }
+                        biStockUpdatedAt = stockData.updatedAt;
+                    }
+                }
             }
-            biSetStockData(response);
-            biStockError = "";
-            biRender();
+            if (generation === biGeneration) biStockError = "";
         } catch (error) {
             if (generation !== biGeneration) return;
+            biStockRows = null;
+            biStockLoadedSkuCodes = new Set();
+            biStockLoadedPtnCodes = new Set();
+            biStockAggregatedPtnCodes = new Set();
+            biStockUpdatedAt = "";
             biStockError = error && error.message ? error.message : String(error);
-            biRender();
             biSetStatus(`Không tải được dữ liệu tồn kho: ${biStockError}`);
+            if (throwOnError) throw error;
             reportDataError("Lỗi tải dữ liệu tồn kho", error);
         } finally {
-            if (generation === biGeneration) biStockPromise = null;
+            if (biStockPromise === loadPromise) {
+                biStockPromise = null;
+                if (biBoard) biRender();
+            }
         }
     })();
-    return biStockPromise;
+    biStockPromise = loadPromise;
+    return loadPromise;
 }
 
-function biSetStockData(response) {
-    const stockData = biParseStockData(response);
-    biStockRows = stockData.rows;
-    biStockUpdatedAt = stockData.updatedAt;
+function biStockCodesForBoard() {
+    const codes = { sku: new Set(), ptn: new Set() };
+    if (!biBoard) return codes;
+    biBoard.widgets.forEach(widget => {
+        if (widget.measure === "usage") {
+            const sku = String(widget.filter || "").trim();
+            if (sku) codes.sku.add(sku);
+            return;
+        }
+        if (!widget.stockBy) return;
+        const filter = searchableText(widget.filter);
+        const visibleGroups = new Set(biAggregate(biRows, widget).result.map(group => String(group.key)));
+        biRows.forEach(row => {
+            if (row.__salesReturn && widget.measure === "quantity") return;
+            const [key, label, code = ""] = biDimension(row, widget.dimension);
+            if (!visibleGroups.has(String(key))) return;
+            if (filter && !searchableText(`${label} ${key} ${code}`).includes(filter)) return;
+            const stockCode = widget.stockBy === "sku"
+                ? String(row.ma_vt || "").trim()
+                : String(biDimension(row, "ptn")[0] || "").trim();
+            if (stockCode) codes[widget.stockBy].add(stockCode);
+        });
+    });
+    return codes;
 }
 
 function biParseStockData(response) {
     if (!response || response.status !== "success" || !Array.isArray(response.data)) {
-        throw new Error("Dữ liệu ton_kho.json trả về không hợp lệ.");
+        throw new Error("Dữ liệu tồn kho trả về không hợp lệ.");
     }
     const rows = response.data.map((row, index) => {
         if (!row || typeof row.ma_vt !== "string" || typeof row.ma_ptn !== "string" || typeof row.dvt !== "string") {
@@ -464,28 +498,29 @@ async function biRefreshData() {
     button.classList.remove("bg-blue-600");
     button.classList.add("bg-blue-700");
     button.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i><span>Đang tải...</span>';
-    biSetStatus("Đang tải tồn kho và dữ liệu cung ứng mới từ SQL; lịch sử sử dụng đọc từ các phân vùng tháng...");
+    biSetStatus("Đang tải tồn kho theo mã đang phân tích và dữ liệu cung ứng từ SQL...");
+    let previousStock = null;
     try {
         if (biStockPromise) await biStockPromise;
-        if (biStockRefreshPromise) await biStockRefreshPromise;
         if (biSupplyPromise) await biSupplyPromise;
         const token = getSessionToken();
-        const result = await api("refreshStockData", token);
-        if (generation !== biGeneration) return;
-        if (!result || result.ok !== true || !Number.isInteger(result.rowCount) || result.rowCount < 0) {
-            throw new Error("SQL không xác nhận kết quả tải tồn kho hợp lệ.");
-        }
-        const [stockResponse, usageRows, purchaseSupplyResponse] = await Promise.all([
-            api("getData", token, "ton_kho"),
+        previousStock = {
+            rows: biStockRows,
+            updatedAt: biStockUpdatedAt,
+            loadedSkuCodes: biStockLoadedSkuCodes,
+            loadedPtnCodes: biStockLoadedPtnCodes,
+            aggregatedPtnCodes: biStockAggregatedPtnCodes,
+            error: biStockError
+        };
+        biClearStockCache();
+        const stockPromise = biLoadStock(true);
+        const [, usageRows, purchaseSupplyResponse] = await Promise.all([
+            stockPromise || Promise.resolve(),
             loadPartitioned("lich_su_su_dung", biBoard.from, biBoard.to, false, true),
             api("getBiPurchaseSupplyRows", token, biBoard.from, biBoard.to)
         ]);
         if (generation !== biGeneration) return;
-        const stockData = biParseStockData(stockResponse);
         const supplyData = biParseSupplyData(usageRows, purchaseSupplyResponse);
-        biStockRows = stockData.rows;
-        biStockUpdatedAt = stockData.updatedAt;
-        biStockError = "";
         biUsageRows = supplyData.usageRows;
         biPurchaseProposalAvailable = supplyData.proposalAvailable;
         biPurchaseProposalRows = supplyData.proposalRows;
@@ -493,9 +528,19 @@ async function biRefreshData() {
         biSupplyError = "";
         biRender();
         const updatedAt = biStockUpdatedAt ? ` Cập nhật: ${biStockUpdatedAt}.` : "";
-        biSetStatus(`Đã tải dữ liệu: ${Number(result.rowCount).toLocaleString("vi-VN")} dòng tồn kho; ${biPurchaseProposalRows.length.toLocaleString("vi-VN")} dòng đề xuất mua; ${biOutstandingPurchaseRows.length.toLocaleString("vi-VN")} dòng đơn hàng mua. Lịch sử sử dụng lấy từ các phân vùng tháng.${updatedAt}`);
+        const stockCodeCount = biStockLoadedSkuCodes.size + biStockLoadedPtnCodes.size;
+        biSetStatus(`Đã tải tồn kho cho ${stockCodeCount.toLocaleString("vi-VN")} mã SKU/Mã PTN; ${biPurchaseProposalRows.length.toLocaleString("vi-VN")} dòng đề xuất mua; ${biOutstandingPurchaseRows.length.toLocaleString("vi-VN")} dòng đơn hàng mua. Lịch sử sử dụng lấy từ các phân vùng tháng.${updatedAt}`);
     } catch (error) {
         if (generation !== biGeneration) return;
+        if (previousStock) {
+            biStockRows = previousStock.rows;
+            biStockUpdatedAt = previousStock.updatedAt;
+            biStockLoadedSkuCodes = previousStock.loadedSkuCodes;
+            biStockLoadedPtnCodes = previousStock.loadedPtnCodes;
+            biStockAggregatedPtnCodes = previousStock.aggregatedPtnCodes;
+            biStockError = previousStock.error;
+            biRender();
+        }
         biSetStatus("Tải dữ liệu thất bại; dữ liệu trước đó vẫn được giữ.");
         reportDataError("Lỗi tải dữ liệu B.I", error);
     } finally {
@@ -865,6 +910,29 @@ function biAverageSalesSummary(result, widget, totalUsage = null, usageByPeriod 
     };
 }
 
+function biMovingAverageSeries(periods, periodTotals) {
+    const windowSize = 6;
+    return periods.map((period, index) => {
+        const start = Math.max(0, index - windowSize + 1);
+        let sum = 0;
+        let count = 0;
+        for (let cursor = start; cursor <= index; cursor += 1) {
+            const value = periodTotals instanceof Map
+                ? Number(periodTotals.get(periods[cursor]) || 0)
+                : Number(periods[cursor] || 0);
+            if (Number.isFinite(value)) {
+                sum += value;
+                count += 1;
+            }
+        }
+        return count ? sum / count : 0;
+    });
+}
+
+function biMovingAverageLabel(widget) {
+    return widget.measure === "usage" ? "MA 6 kỳ - BQ sử dụng" : "MA 6 kỳ - SL BQ BH";
+}
+
 function biRenderUsageReport(content, widget, result, totalUsage, usageByPeriod, widgetIndex) {
     const periods = widget.timeGrain
         ? biPeriodsForRange(biBoard.from, biBoard.to, widget.timeGrain)
@@ -889,6 +957,7 @@ function biRenderUsageReport(content, widget, result, totalUsage, usageByPeriod,
         ...averageSummary,
         unit: averageSummary.unit === "Chưa có ĐVT" ? usageUnit : averageSummary.unit
     };
+    const movingAverageData = biMovingAverageSeries(periods, usageByPeriod);
     const datasets = [{
         label: totalLabel("Tổng sử dụng", totalUsage.value, usageUnit),
         tooltipLabel: "Tổng sử dụng", unit: usageUnit,
@@ -931,6 +1000,14 @@ function biRenderUsageReport(content, widget, result, totalUsage, usageByPeriod,
         data: periods.map(() => average.average),
         borderColor: "#f97316", backgroundColor: "#f97316", borderDash: [5, 3],
         pointRadius: 0, tension: 0, fill: false
+    });
+    if (widget.timeGrain) datasets.push({
+        label: `MA 6 kỳ - BQ sử dụng (${formatQuantity(movingAverageData[movingAverageData.length - 1] || 0)} ${average.unit}/${biTimeGrains[widget.timeGrain].toLocaleLowerCase("vi")})`,
+        tooltipLabel: "MA 6 kỳ - BQ sử dụng",
+        unit: average.unit,
+        data: movingAverageData,
+        borderColor: "#9333ea", backgroundColor: "#9333ea", borderDash: [2, 2],
+        pointRadius: 2, tension: 0.15, fill: false
     });
     const chartHeading = document.createElement("h4");
     chartHeading.className = "mb-2 text-sm font-semibold text-slate-700";
@@ -1218,6 +1295,20 @@ function biRenderStackBreakdown(content, result, widget, periods = null, product
     const orders = biOrderSummary(result, widget);
     const hasAverage = widget.measure === "quantity" &&
         (average.average !== 0 || average.unit !== "Chưa có ĐVT");
+    const movingAverageMap = new Map();
+    if (periods) {
+        periods.forEach(period => {
+            let total = 0;
+            result.forEach(group => {
+                const cell = group.periods.get(period);
+                if (cell) total += Number(cell.value || 0);
+            });
+            movingAverageMap.set(period, total);
+        });
+    }
+    const movingAverageData = periods ? biMovingAverageSeries(periods, movingAverageMap) : [];
+    const hasMovingAverage = periods && ["quantity", "usage"].includes(widget.measure) &&
+        (movingAverageData.some(value => value !== 0) || movingAverageData.length);
     const chartStockTotals = widget.measure === "usage" ? [] : stockTotals;
     const series = new Map();
     result.forEach(group => group.breakdowns.forEach(breakdown => {
@@ -1277,6 +1368,12 @@ function biRenderStackBreakdown(content, result, widget, periods = null, product
             borderColor: "#f97316", backgroundColor: "#f97316", borderDash: [4, 3],
             pointRadius: 2, fill: false
         });
+        if (hasMovingAverage) datasets.push({
+            type: "line", label: biMovingAverageLabel(widget),
+            data: part.map((period, index) => movingAverageData[periods.indexOf(period)] || 0),
+            borderColor: "#9333ea", backgroundColor: "#9333ea", borderDash: [2, 2],
+            pointRadius: 2, fill: false
+        });
         chartStockTotals.forEach((stock, index) => datasets.push({
             type: "line", label: biStockLabel(stock), data: part.map(() => stock.value),
             borderColor: ["#dc2626", "#d97706", "#7c3aed", "#0891b2"][index % 4],
@@ -1303,7 +1400,11 @@ function biRenderStackBreakdown(content, result, widget, periods = null, product
                     if (hasAverage && item.datasetIndex === averageIndex) {
                         return biAverageLabel(average, widget);
                     }
-                    const firstStockIndex = averageIndex + (hasAverage ? 1 : 0);
+                    const movingAverageIndex = averageIndex + (hasAverage ? 1 : 0);
+                    if (hasMovingAverage && item.datasetIndex === movingAverageIndex) {
+                        return `${biMovingAverageLabel(widget)}: ${item.raw.toLocaleString("vi-VN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} (${item.dataset.unit || average.unit})`;
+                    }
+                    const firstStockIndex = movingAverageIndex + (hasMovingAverage ? 1 : 0);
                     if (item.datasetIndex >= firstStockIndex) {
                         return biStockLabel(chartStockTotals[item.datasetIndex - firstStockIndex]);
                     }
@@ -1324,6 +1425,22 @@ function biRenderTime(content, result, widget, totalUsage = null) {
     const hasProductionTotal = widget.measure === "quantity";
     const stacked = widget.chart === "stack";
     const periods = biPeriodsForRange(biBoard.from, biBoard.to, widget.timeGrain);
+    const movingAverageMap = new Map();
+    periods.forEach(period => {
+        let total = 0;
+        if (widget.measure === "usage" && totalUsage && totalUsage.periods instanceof Map) {
+            total = Number(totalUsage.periods.get(period) || 0);
+        } else {
+            result.forEach(group => {
+                const cell = group.periods.get(period);
+                if (cell) total += Number(cell.value || 0);
+            });
+        }
+        movingAverageMap.set(period, total);
+    });
+    const movingAverageData = biMovingAverageSeries(periods, movingAverageMap);
+    const hasMovingAverage = ["quantity", "usage"].includes(widget.measure) &&
+        (movingAverageData.some(value => value !== 0) || movingAverageData.length);
     const stockTotals = biStockTotals(widget, result);
     const displayStockTotals = widget.measure === "usage" ? [] : stockTotals;
     if (widget.chart === "table") {
@@ -1364,6 +1481,13 @@ function biRenderTime(content, result, widget, totalUsage = null) {
             const row = document.createElement("tr");
             row.className = "border-t font-semibold text-orange-700";
             row.innerHTML = `<td class="p-2 whitespace-nowrap">${esc(biBoard.from)} - ${esc(biBoard.to)}</td><td class="p-2">${esc(biAverageLabel(average, widget))}</td><td class="p-2 text-right whitespace-nowrap">${esc(biAverageSalesValue(average))}</td>${stockTotals.map(() => "<td></td>").join("")}`;
+            body.appendChild(row);
+        }
+        if (hasMovingAverage) {
+            const latest = movingAverageData[movingAverageData.length - 1] || 0;
+            const row = document.createElement("tr");
+            row.className = "border-t font-semibold text-purple-700";
+            row.innerHTML = `<td class="p-2 whitespace-nowrap">${esc(biBoard.from)} - ${esc(biBoard.to)}</td><td class="p-2">${esc(biMovingAverageLabel(widget))}</td><td class="p-2 text-right whitespace-nowrap">${esc(`${latest.toLocaleString("vi-VN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} (${average.unit})`)}</td>${stockTotals.map(() => "<td></td>").join("")}`;
             body.appendChild(row);
         }
         table.appendChild(body);
@@ -1415,6 +1539,16 @@ function biRenderTime(content, result, widget, totalUsage = null) {
                             pointRadius: 2, fill: false
                         }
                     ] : []),
+                    ...(hasMovingAverage ? [
+                        {
+                            type: "line", label: biMovingAverageLabel(widget),
+                            data: part.map(period => movingAverageMap.has(period)
+                                ? movingAverageData[periods.indexOf(period)] || 0
+                                : 0),
+                            borderColor: "#9333ea", backgroundColor: "#9333ea", borderDash: [2, 2],
+                            pointRadius: 2, fill: false
+                        }
+                    ] : []),
                     ...displayStockTotals.map((stock, i) => ({
                         type: "line", label: biStockLabel(stock), data: part.map(() => stock.value),
                         borderColor: ["#dc2626", "#d97706", "#7c3aed", "#0891b2"][i % 4],
@@ -1431,7 +1565,11 @@ function biRenderTime(content, result, widget, totalUsage = null) {
                         if (hasProductionTotal && item.datasetIndex === groups.length + 1) return biOrderPeriodLabel(orders, item.label);
                         const averageIndex = groups.length + (hasProductionTotal ? 2 : 0);
                         if (widget.measure === "quantity" && item.datasetIndex === averageIndex) return biAverageLabel(average, widget);
-                        const firstStockIndex = averageIndex + (widget.measure === "quantity" ? 1 : 0);
+                        const movingAverageIndex = averageIndex + (widget.measure === "quantity" ? 1 : 0);
+                        if (hasMovingAverage && item.datasetIndex === movingAverageIndex) {
+                            return `${biMovingAverageLabel(widget)}: ${item.raw.toLocaleString("vi-VN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} (${average.unit})`;
+                        }
+                        const firstStockIndex = movingAverageIndex + (hasMovingAverage ? 1 : 0);
                         if (item.datasetIndex >= firstStockIndex) {
                             const stock = displayStockTotals[item.datasetIndex - firstStockIndex];
                             return biStockLabel(stock);
@@ -1463,13 +1601,13 @@ function biStockTotals(widget, visibleGroups = null) {
     if ((!widget.stockBy && widget.measure !== "usage") || biStockRows === null) return [];
     const bySku = widget.measure === "usage" || widget.stockBy === "sku";
     const field = bySku ? "ma_vt" : "ma_ptn";
-    let codes = null;
+    const codes = new Set();
     if (widget.measure === "usage") {
-        codes = new Set([String(widget.filter || "").trim()].filter(Boolean));
-    } else if (visibleGroups || widget.filter) {
+        const sku = String(widget.filter || "").trim();
+        if (sku) codes.add(sku);
+    } else {
         const filter = searchableText(widget.filter);
         const dimensions = visibleGroups ? new Set(visibleGroups.map(group => String(group.key))) : null;
-        codes = new Set();
         biRows.forEach(row => {
             if (row.__salesReturn && widget.measure === "quantity") return;
             const [key, label, code = ""] = biDimension(row, widget.dimension);
@@ -1481,7 +1619,9 @@ function biStockTotals(widget, visibleGroups = null) {
     }
     const totals = new Map();
     biStockRows.forEach(row => {
-        if (codes && !codes.has(String(row[field] || "").trim())) return;
+        if (bySku && !row.ma_vt) return;
+        if (!bySku && row.ma_vt && biStockAggregatedPtnCodes.has(row.ma_ptn)) return;
+        if (!codes.has(String(row[field] || "").trim())) return;
         const unit = String(row.dvt || "").trim() || "Chưa có ĐVT";
         totals.set(unit, (totals.get(unit) || 0) + row.ton_cuoi);
     });
@@ -1490,10 +1630,11 @@ function biStockTotals(widget, visibleGroups = null) {
 
 function biStockStatus(widget) {
     if (!widget.stockBy && widget.measure !== "usage") return "";
+    if (biStockError) {
+        return `<p class="text-xs text-red-700 mt-1">Không tải được dữ liệu tồn kho: ${esc(biStockError)}</p>`;
+    }
     if (biStockRows === null) {
-        return biStockError
-            ? `<p class="text-xs text-red-700 mt-1">Không tải được ton_kho.json: ${esc(biStockError)}</p>`
-            : '<p class="text-xs text-slate-500 mt-1">Đang tải dữ liệu tồn kho...</p>';
+        return '<p class="text-xs text-slate-500 mt-1">Đang tải dữ liệu tồn kho...</p>';
     }
     if (!biStockTotals(widget).length) {
         return `<p class="text-xs text-amber-700 mt-1">Không có tồn kho theo ${widget.measure === "usage" || widget.stockBy === "sku" ? "SKU" : "Mã PTN"} khớp với bộ lọc.</p>`;
@@ -1595,8 +1736,7 @@ function biRender() {
         }
     });
     if (biBoard.widgets.some(widget => widget.measure === "usage" ||
-            widget.measure === "quantity" && widget.stockBy) &&
-        biStockRows === null && !biStockError) biLoadStock();
+            widget.measure === "quantity" && widget.stockBy) && !biStockError) biLoadStock();
     if (biBoard.widgets.some(widget => widget.measure === "usage") &&
         biUsageRows === null && !biSupplyPromise && !biSupplyError) biLoadSupplyRows();
 }
