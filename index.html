@@ -178,7 +178,7 @@
             <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-4">
                 <div class="flex flex-wrap justify-between items-center gap-3">
                     <div><h2 class="font-bold text-slate-900">Phân tích B.I cá nhân</h2>
-                        <p class="text-xs text-slate-500">Mỗi lần mở B.I, Apps Script làm mới một lần bảng tồn kho dùng chung; các widget cùng đọc snapshot này. Tải dữ liệu làm mới thêm cung ứng; lịch sử sử dụng lấy từ các phân vùng tháng.</p></div>
+                        <p class="text-xs text-slate-500">Tồn kho, đề xuất mua còn lại và đơn hàng mua còn lại được truy vấn trực tiếp từ SQL theo danh sách mã phù hợp với các widget đang xem. Danh sách mã chỉ được giữ trong phiên B.I; lịch sử sử dụng lấy từ các phân vùng tháng.</p></div>
                     <div class="flex flex-wrap gap-2">
                         <button id="biReload" type="button" class="px-3 py-2 text-xs border border-slate-300 rounded-lg">Tải lại bảng</button>
                         <button id="biRefreshData" type="button" class="hidden px-3 py-2 text-xs bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white rounded-lg transition font-semibold inline-flex items-center gap-1.5">
@@ -237,7 +237,7 @@
                         <label class="flex items-center gap-2"><input id="biStockSku" type="checkbox"> Theo SKU</label>
                         <label class="flex items-center gap-2"><input id="biStockPtn" type="checkbox"> Theo Mã PTN</label>
                     </div>
-                    <p class="text-slate-500 mt-2">Dữ liệu tồn kho được truy vấn từ SQL theo các mã SKU/PTN cần cho widget, không tải toàn bộ snapshot dùng chung. Tồn kho Sản lượng bán hàng chỉ cộng các SKU hoặc Mã PTN thuộc đúng nhóm đang hiển thị trên biểu đồ, kể cả khi giới hạn Top; SL SX còn lại chỉ áp dụng cho Sản lượng bán hàng. Với Số lượng sử dụng, widget luôn hiển thị tồn kho đúng SKU của mã vật tư đã chọn; biểu đồ còn có tổng sử dụng, Đề xuất mua theo ngày chứng từ và Đơn hàng mua theo ngày dự kiến giao hàng.</p>
+                    <p class="text-slate-500 mt-2">Tồn kho được truy vấn trực tiếp từ SQL theo các mã SKU/PTN thuộc nhóm đang hiển thị trên widget; đề xuất mua còn lại và đơn hàng mua còn lại chỉ lấy theo mã vật tư đã chọn trong widget Số lượng sử dụng. Không tải toàn bộ tồn kho hoặc dữ liệu cung ứng. Tồn kho Sản lượng bán hàng chỉ cộng các mã thuộc nhóm đang hiển thị, kể cả khi giới hạn Top; SL SX còn lại chỉ áp dụng cho Sản lượng bán hàng. Đề xuất mua theo ngày chứng từ và đơn hàng mua theo ngày dự kiến giao hàng.</p>
                 </fieldset>
                 <p class="text-xs text-slate-500">Chọn <b>Áp dụng widget</b> để cập nhật biểu đồ, sau đó chọn <b>Lưu bảng</b> để lưu cấu hình. Giới hạn mặc định là Tất cả. Với chiều PTN/nhóm vật tư/mã vật tư, có thể tìm theo tên hoặc mã trong danh mục. Trục thời gian có Ngày/Tháng/Quý/Năm; Top giới hạn danh sách PTN bên dưới theo tổng sử dụng cao nhất trong toàn khoảng, còn đường tổng sử dụng trên biểu đồ luôn tính tất cả PTN. Dạng stack cho phép phân rã theo Nhóm vật tư hoặc Nhóm vật tư 1. Với Số lượng sử dụng, bắt buộc chọn một mã vật tư; biểu đồ có tổng sử dụng, tồn kho, đề xuất mua, đơn hàng mua và bình quân sử dụng; nút <b>Xem chi tiết</b> mở modal bảng PTN theo kỳ có mã/tên sản phẩm, SL theo lệnh sản xuất và SL sử dụng NVL, có dòng tổng cho hai cột số lượng, hỗ trợ tìm kiếm, sắp xếp, phân trang và kéo chỉnh độ rộng cột. Các dòng có mã NVL trùng Mã SPCT được loại khỏi số lượng sử dụng trên báo cáo (rework); dữ liệu Lịch sử sử dụng vẫn giữ nguyên. Bình quân bán hàng/sử dụng chỉ tính các kỳ có tổng lượng lớn hơn 0.</p>
                 <div class="flex justify-end gap-2"><button id="biCancel" type="button" class="px-4 py-2 border rounded-lg text-sm">Hủy</button>
@@ -1308,12 +1308,6 @@
                                     <label><input type="checkbox" value="usage_history" class="mr-1">Lịch sử sử dụng</label>
                                 </div>
                             </div>
-                            <div>
-                                <div class="mb-1 text-xs font-semibold text-slate-500">Kho</div>
-                                <div class="flex flex-col gap-1">
-                                    <label><input type="checkbox" value="inventory" class="mr-1">Tồn kho</label>
-                                </div>
-                            </div>
                         </div>
                     </div>
                 </div>
@@ -1330,7 +1324,7 @@
                         </button>
                         <span id="syncBulkLoadStatus" role="status" aria-live="polite" class="text-xs text-slate-500"></span>
                     </div>
-                    <p class="text-xs text-slate-500">Các bảng có khóa sẽ được đối soát với SQL: dòng chỉ còn trong JSON sẽ bị xóa, sau đó dữ liệu được cập nhật theo LDATE. Danh mục vật tư chỉ upsert, không xóa dòng. Tồn kho là snapshot hiện tại nên không đối soát khóa theo khoảng ngày.</p>
+                    <p class="text-xs text-slate-500">Các bảng có khóa sẽ được đối soát với SQL: dòng chỉ còn trong JSON sẽ bị xóa, sau đó dữ liệu được cập nhật theo LDATE. Danh mục vật tư chỉ upsert, không xóa dòng. Tồn kho không còn đồng bộ thành snapshot; B.I truy vấn trực tiếp từ SQL theo danh sách mã trong các widget.</p>
                 </div>
                 <div class="flex items-center justify-between gap-3 border-t border-slate-100 pt-3">
                     <div id="syncStatus" class="text-xs text-slate-500"></div>
@@ -2272,8 +2266,7 @@
             purchase_orders: "Đơn hàng mua",
             purchase_history: "Lịch sử mua hàng",
             production: "Lệnh sản xuất",
-            usage_history: "Lịch sử sử dụng",
-            inventory: "Tồn kho"
+            usage_history: "Lịch sử sử dụng"
         };
         async function loadSelectedSyncDataFromSql() {
             if (!isAdmin()) return reportDataError("Không đủ quyền", new Error("Chỉ admin mới được tải dữ liệu từ SQL."));
@@ -2290,13 +2283,10 @@
                 return reportDataError("Chưa chọn dữ liệu", new Error("Hãy chọn ít nhất một phân hệ cần tải."));
             }
             const tableNames = tables.map(table => SYNC_DATA_LABELS[table] || table);
-            const inventoryNote = tables.includes("inventory")
-                ? "\n\nTồn kho sẽ được thay bằng snapshot hiện tại, không lọc theo khoảng ngày."
-                : "";
             const materialsNote = tables.includes("materials")
                 ? "\n\nDanh mục vật tư chỉ được upsert theo LDATE; các dòng JSON không bị xóa."
                 : "";
-            if (!confirm(`Đồng bộ JSON cho ${tables.length} phân hệ theo LDATE từ ${from} đến ${to}?\n\n${tableNames.join(", ")}\n\nCác bảng có khóa sẽ được đối soát với MSSQL để xóa dòng JSON không còn trong SQL, sau đó cập nhật dữ liệu theo LDATE. Tránh đồng bộ hoặc tải các bảng này cùng lúc.${materialsNote}${inventoryNote}`)) return;
+            if (!confirm(`Đồng bộ JSON cho ${tables.length} phân hệ theo LDATE từ ${from} đến ${to}?\n\n${tableNames.join(", ")}\n\nCác bảng có khóa sẽ được đối soát với MSSQL để xóa dòng JSON không còn trong SQL, sau đó cập nhật dữ liệu theo LDATE. Tránh đồng bộ hoặc tải các bảng này cùng lúc.${materialsNote}`)) return;
 
             const button = document.getElementById("syncBulkLoadButton");
             const status = document.getElementById("syncBulkLoadStatus");

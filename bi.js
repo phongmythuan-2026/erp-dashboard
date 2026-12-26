@@ -25,6 +25,8 @@ let biStockError = "";
 let biStockLoadedSkuCodes = new Set();
 let biStockLoadedPtnCodes = new Set();
 let biStockAggregatedPtnCodes = new Set();
+let biWidgetCodeRegistry = { sku: new Set(), ptn: new Set(), supplySku: new Set() };
+let biSupplyLoadedCodeKey = null;
 let biOwner = null;
 let biGeneration = 0;
 let biBusy = false;
@@ -145,8 +147,10 @@ function biReset() {
     biPurchaseProposalAvailable = null;
     biSupplyPromise = null;
     biSupplyError = "";
+    biSupplyLoadedCodeKey = null;
     biMaterials = {};
     biClearStockCache();
+    biWidgetCodeRegistry = { sku: new Set(), ptn: new Set(), supplySku: new Set() };
     biMaterialFilterOptionCache = {};
     biOwner = null;
     biDirty = false;
@@ -221,7 +225,9 @@ async function biLoadBoard() {
     biPurchaseProposalAvailable = null;
     biSupplyPromise = null;
     biSupplyError = "";
+    biSupplyLoadedCodeKey = null;
     biClearStockCache();
+    biWidgetCodeRegistry = { sku: new Set(), ptn: new Set(), supplySku: new Set() };
     biMaterialFilterOptionCache = {};
     biBoard = null;
     document.getElementById("biWidgets").innerHTML = "";
@@ -299,6 +305,7 @@ async function biLoadRows(generation) {
     biPurchaseProposalAvailable = null;
     biSupplyPromise = null;
     biSupplyError = "";
+    biSupplyLoadedCodeKey = null;
     if (biBoard.from !== from || biBoard.to !== to) biDirty = true;
     biBoard.from = from;
     biBoard.to = to;
@@ -347,22 +354,35 @@ function biParseSupplyData(usageRows, purchaseSupplyResponse) {
 }
 
 function biLoadSupplyRows() {
-    if (biUsageRows !== null || biSupplyPromise || biSupplyError) return biSupplyPromise;
+    const supplyCodes = [...biWidgetCodeRegistry.supplySku].sort();
+    const codeKey = JSON.stringify(supplyCodes);
+    if (biUsageRows !== null && biSupplyLoadedCodeKey === codeKey) return null;
+    if (biSupplyPromise || biSupplyError) return biSupplyPromise;
     const generation = biGeneration;
     const from = biBoard.from;
     const to = biBoard.to;
-    biSupplyPromise = (async () => {
+    const usageRowsPromise = biUsageRows !== null
+        ? Promise.resolve(biUsageRows)
+        : loadPartitioned("lich_su_su_dung", from, to, false, true);
+    let retryWithCurrentCodes = false;
+    let loadPromise;
+    loadPromise = (async () => {
         try {
             const [usageRows, purchaseSupplyResponse] = await Promise.all([
-                loadPartitioned("lich_su_su_dung", from, to, false, true),
-                api("getBiPurchaseSupplyRows", getSessionToken(), from, to)
+                usageRowsPromise,
+                api("getBiPurchaseSupplyRows", getSessionToken(), from, to, supplyCodes)
             ]);
             if (generation !== biGeneration) return;
+            if (codeKey !== JSON.stringify([...biWidgetCodeRegistry.supplySku].sort())) {
+                retryWithCurrentCodes = true;
+                return;
+            }
             const supplyData = biParseSupplyData(usageRows, purchaseSupplyResponse);
-            biUsageRows = supplyData.usageRows;
+            if (biUsageRows === null) biUsageRows = supplyData.usageRows;
             biPurchaseProposalAvailable = supplyData.proposalAvailable;
             biPurchaseProposalRows = supplyData.proposalRows;
             biOutstandingPurchaseRows = supplyData.outstandingRows;
+            biSupplyLoadedCodeKey = codeKey;
             biSupplyError = "";
             biRender();
             biSetStatus(`${biUsageRows.length.toLocaleString("vi-VN")} dòng lịch sử sử dụng, ${biOutstandingPurchaseRows.length.toLocaleString("vi-VN")} dòng đơn hàng mua còn lại, ${biPurchaseProposalRows.length.toLocaleString("vi-VN")} dòng đề xuất mua; dữ liệu cung ứng đã tải.`);
@@ -373,16 +393,23 @@ function biLoadSupplyRows() {
             biSetStatus(`Không tải được dữ liệu cung ứng: ${biSupplyError}`);
             reportDataError("Lỗi tải dữ liệu cung ứng", error);
         } finally {
-            if (generation === biGeneration) biSupplyPromise = null;
+            if (generation === biGeneration && biSupplyPromise === loadPromise) {
+                biSupplyPromise = null;
+                if (retryWithCurrentCodes) {
+                    const retryPromise = biLoadSupplyRows();
+                    if (retryPromise) await retryPromise;
+                }
+            }
         }
     })();
-    return biSupplyPromise;
+    biSupplyPromise = loadPromise;
+    return loadPromise;
 }
 
 function biLoadStock(throwOnError = false) {
     if (biStockPromise) return biStockPromise;
     const generation = biGeneration;
-    const required = biStockCodesForBoard();
+    const required = biWidgetCodeRegistry;
     const missingSkuCodes = [...required.sku].filter(code => !biStockLoadedSkuCodes.has(code));
     const missingPtnCodes = [...required.ptn].filter(code => !biStockLoadedPtnCodes.has(code));
     if (!missingSkuCodes.length && !missingPtnCodes.length) {
@@ -400,7 +427,7 @@ function biLoadStock(throwOnError = false) {
     loadPromise = Promise.resolve().then(async () => {
         try {
             while (generation === biGeneration) {
-                const currentRequired = biStockCodesForBoard();
+                const currentRequired = biWidgetCodeRegistry;
                 const groups = [
                     { stockBy: "sku", codes: [...currentRequired.sku].filter(code => !biStockLoadedSkuCodes.has(code)).sort() },
                     { stockBy: "ptn", codes: [...currentRequired.ptn].filter(code => !biStockLoadedPtnCodes.has(code)).sort() }
@@ -446,13 +473,16 @@ function biLoadStock(throwOnError = false) {
     return loadPromise;
 }
 
-function biStockCodesForBoard() {
-    const codes = { sku: new Set(), ptn: new Set() };
+function biBuildWidgetCodeRegistry() {
+    const codes = { sku: new Set(), ptn: new Set(), supplySku: new Set() };
     if (!biBoard) return codes;
     biBoard.widgets.forEach(widget => {
         if (widget.measure === "usage") {
             const sku = String(widget.filter || "").trim();
-            if (sku) codes.sku.add(sku);
+            if (sku) {
+                codes.sku.add(sku);
+                codes.supplySku.add(sku);
+            }
             return;
         }
         if (!widget.stockBy) return;
@@ -498,8 +528,9 @@ async function biRefreshData() {
     button.classList.remove("bg-blue-600");
     button.classList.add("bg-blue-700");
     button.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i><span>Đang tải...</span>';
-    biSetStatus("Đang tải tồn kho theo mã đang phân tích và dữ liệu cung ứng từ SQL...");
+    biSetStatus("Đang tải dữ liệu tồn kho và cung ứng theo mã widget từ SQL...");
     let previousStock = null;
+    let refreshSupplyPromise = null;
     try {
         if (biStockPromise) await biStockPromise;
         if (biSupplyPromise) await biSupplyPromise;
@@ -514,17 +545,35 @@ async function biRefreshData() {
         };
         biClearStockCache();
         const stockPromise = biLoadStock(true);
-        const [, usageRows, purchaseSupplyResponse] = await Promise.all([
+        const hasUsageWidgets = biBoard.widgets.some(widget => widget.measure === "usage");
+        refreshSupplyPromise = hasUsageWidgets
+            ? Promise.all([
+                biUsageRows !== null
+                    ? Promise.resolve(biUsageRows)
+                    : loadPartitioned("lich_su_su_dung", biBoard.from, biBoard.to, false, true),
+                api("getBiPurchaseSupplyRows", token, biBoard.from, biBoard.to, [...biWidgetCodeRegistry.supplySku])
+            ])
+            : Promise.resolve([[], { status: "success", available: false, data: [] }]);
+        if (hasUsageWidgets) biSupplyPromise = refreshSupplyPromise;
+        const [, [usageRows, purchaseSupplyResponse]] = await Promise.all([
             stockPromise || Promise.resolve(),
-            loadPartitioned("lich_su_su_dung", biBoard.from, biBoard.to, false, true),
-            api("getBiPurchaseSupplyRows", token, biBoard.from, biBoard.to)
+            refreshSupplyPromise
         ]);
         if (generation !== biGeneration) return;
-        const supplyData = biParseSupplyData(usageRows, purchaseSupplyResponse);
-        biUsageRows = supplyData.usageRows;
-        biPurchaseProposalAvailable = supplyData.proposalAvailable;
-        biPurchaseProposalRows = supplyData.proposalRows;
-        biOutstandingPurchaseRows = supplyData.outstandingRows;
+        if (hasUsageWidgets) {
+            const supplyData = biParseSupplyData(usageRows, purchaseSupplyResponse);
+            biUsageRows = supplyData.usageRows;
+            biPurchaseProposalAvailable = supplyData.proposalAvailable;
+            biPurchaseProposalRows = supplyData.proposalRows;
+            biOutstandingPurchaseRows = supplyData.outstandingRows;
+            biSupplyLoadedCodeKey = JSON.stringify([...biWidgetCodeRegistry.supplySku].sort());
+        } else {
+            biUsageRows = null;
+            biPurchaseProposalAvailable = null;
+            biPurchaseProposalRows = [];
+            biOutstandingPurchaseRows = [];
+            biSupplyLoadedCodeKey = JSON.stringify([]);
+        }
         biSupplyError = "";
         biRender();
         const updatedAt = biStockUpdatedAt ? ` Cập nhật: ${biStockUpdatedAt}.` : "";
@@ -545,6 +594,7 @@ async function biRefreshData() {
         reportDataError("Lỗi tải dữ liệu B.I", error);
     } finally {
         if (generation === biGeneration) {
+            if (biSupplyPromise === refreshSupplyPromise) biSupplyPromise = null;
             biSetBusy(false);
             button.disabled = false;
             button.innerHTML = originalLabel;
@@ -1648,11 +1698,23 @@ function biPurchaseProposalStatus(widget) {
 }
 
 function biRender() {
+    const nextCodeRegistry = biBuildWidgetCodeRegistry();
+    const previousSupplyCodeKey = JSON.stringify([...biWidgetCodeRegistry.supplySku].sort());
+    const nextSupplyCodeKey = JSON.stringify([...nextCodeRegistry.supplySku].sort());
+    if (previousSupplyCodeKey !== nextSupplyCodeKey) {
+        biSupplyLoadedCodeKey = null;
+        biPurchaseProposalAvailable = null;
+        biPurchaseProposalRows = null;
+        biOutstandingPurchaseRows = null;
+        biSupplyError = "";
+    }
+    biWidgetCodeRegistry = nextCodeRegistry;
     biCloseUsageDetail();
     biDisposeUsageTables();
     biCharts.forEach(chart => chart.destroy());
     biCharts = [];
     const container = document.getElementById("biWidgets");
+    const currentSupplyCodeKey = JSON.stringify([...biWidgetCodeRegistry.supplySku].sort());
     container.innerHTML = "";
     document.getElementById("biEmpty").classList.toggle("hidden", biBoard.widgets.length > 0);
     biBoard.widgets.forEach((widget, index) => {
@@ -1669,7 +1731,8 @@ function biRender() {
             <div class="bi-content mt-3 min-w-0 overflow-auto ${widget.measure === "usage" ? "max-h-[640px]" : "max-h-[360px]"}"></div>`;
         container.appendChild(card);
         const content = card.querySelector(".bi-content");
-        if (widget.measure === "usage" && biUsageRows === null) {
+        if (widget.measure === "usage" &&
+            (biUsageRows === null || biSupplyLoadedCodeKey !== currentSupplyCodeKey)) {
             content.textContent = biSupplyError
                 ? `Không tải được dữ liệu cung ứng: ${biSupplyError}`
                 : "Đang tải lịch sử sử dụng, đơn hàng mua còn lại và đề xuất mua...";
