@@ -468,7 +468,7 @@ function biLoadStock(throwOnError = false) {
                 if (biBoard) biRender();
             }
         }
-    })();
+    });
     biStockPromise = loadPromise;
     return loadPromise;
 }
