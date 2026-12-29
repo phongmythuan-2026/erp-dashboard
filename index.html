@@ -50,7 +50,7 @@
                 </div>
                 <h3 class="text-xl font-bold text-slate-900">Đăng nhập PEROMA ERP</h3>
                 <p class="mt-1 text-xs font-semibold text-blue-700"
-                   title="Phiên bản đang chạy: KD-MH-SX v117">KD-MH-SX v117</p>
+                   title="Phiên bản đang chạy: KD-MH-SX v118">KD-MH-SX v118</p>
                 <p class="text-sm text-slate-500 mt-1">Đăng nhập bằng tài khoản do quản trị viên cấp</p>
             </div>
             <div class="space-y-4">
@@ -87,8 +87,8 @@
                     <div class="flex items-center space-x-2">
                         <h1 class="font-bold text-base sm:text-lg text-slate-900 truncate">KHSX Manager</h1>
                         <span class="inline-flex shrink-0 items-center rounded-full bg-blue-50 px-2 py-1 text-[10px] font-semibold text-blue-700"
-                              title="Phiên bản đang chạy: KD-MH-SX v117"
-                              aria-label="Phiên bản đang chạy: KD-MH-SX v117">v117</span>
+                              title="Phiên bản đang chạy: KD-MH-SX v118"
+                              aria-label="Phiên bản đang chạy: KD-MH-SX v118">v118</span>
                         <button onclick="logout()" class="inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 shrink-0">
                             <i class="fa-solid fa-right-from-bracket"></i><span>Đăng xuất</span>
                         </button>
@@ -1118,7 +1118,7 @@
                         <h2 class="font-bold text-slate-900 text-base flex items-center gap-2">
                             <i class="fa-solid fa-chart-line text-blue-600"></i><span>Báo cáo lịch sử bán hàng</span>
                         </h2>
-                        <p class="text-xs text-slate-500">Tổng hợp số lượng bán theo vật tư, tháng từ SO2/SO4; cột doanh thu thuần 12 tháng là cơ sở xếp ABC và đã trừ hàng trả lại.</p>
+                        <p class="text-xs text-slate-500">Tổng hợp số lượng bán theo vật tư, tháng từ SO2/SO4; DT Thuần là tổng doanh thu thuần trong khoảng ngày báo cáo, đã trừ hàng trả lại.</p>
                     </div>
                     <div class="flex flex-wrap items-center gap-2">
                         <button id="loadSalesReportButton" type="button" onclick="loadSalesReport()" class="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white rounded-lg font-semibold text-xs flex items-center gap-1.5">
@@ -1139,7 +1139,6 @@
                     <input id="searchSalesReportInput" oninput="filterSalesReport()" type="search" placeholder="Tìm mã vật tư, tên vật tư, ĐVT..." disabled class="px-3 py-1.5 w-80 max-w-full border border-slate-300 rounded-lg disabled:bg-slate-100 focus:ring-2 focus:ring-blue-500 focus:outline-none">
                     <span id="salesReportStatus" role="status" class="text-[11px] text-slate-500">Chọn khoảng ngày rồi bấm “Xem báo cáo”.</span>
                 </div>
-                <p class="text-[11px] text-slate-500">ABC dựa trên doanh thu thuần 12 tháng kết thúc theo tháng của ngày “đến”; XYZ dựa trên số lượng bán thuần theo tháng, tính cả tháng không phát sinh. Mã vật tư có nhiều ĐVT được phân loại XYZ riêng theo từng ĐVT.</p>
                 <div id="salesReportMainHost"></div>
             </div>
         </div>
@@ -1173,7 +1172,6 @@
                     <span id="usageReportStatus" role="status" class="text-[11px] text-slate-500">Chọn khoảng ngày rồi bấm “Xem báo cáo”.</span>
                     <span class="text-[11px] text-slate-500">Nhấn biểu tượng ghim ở tiêu đề cột để cố định khi cuộn ngang; Mã vật tư được ghim sẵn.</span>
                 </div>
-                <p class="text-[11px] text-slate-500">ABC dùng tổng lượng xuất 12 tháng và xếp hạng riêng theo từng ĐVT; XYZ dùng số tháng có xuất và CV của lượng xuất tháng, tính cả tháng không phát sinh.</p>
                 <div id="usageReportMainHost"></div>
             </div>
         </div>
@@ -1607,7 +1605,6 @@
     </div>
 
     <script src="config.js"></script>
-    <script src="history-classification.js?v=20261228-abc-xyz"></script>
     <!-- Client-Side Javascript Logic -->
     <script>
         const APPS_SCRIPT_URL = window.ERP_CONFIG && window.ERP_CONFIG.appsScriptUrl;
@@ -1637,12 +1634,10 @@
         let salesReportRequestId = 0;
         let salesReportRows = [];
         let salesReportPeriods = [];
-        let salesReportClassificationPeriods = [];
         let usageHistoryRequestId = 0;
         let usageReportRequestId = 0;
         let usageReportSourceRows = [];
         let usageReportPeriods = [];
-        let usageReportClassificationPeriods = [];
         let usageReportMaterialRows = [];
         let usageReportDetailRows = [];
         let usageReportSelectedMaterial = "";
@@ -5093,11 +5088,6 @@
             return months;
         }
 
-        function historyClassificationMonthKeys(to) {
-            const start = new Date(Number(to.slice(0, 4)), Number(to.slice(5, 7)) - 12, 1);
-            return usageReportMonthKeys(toDateStr(start), to);
-        }
-
         function historyReportDateOf(row) {
             const date = String(row.ngay_ct || "").slice(0, 10);
             if (/^\d{4}-\d{2}-\d{2}$/.test(date)) return date;
@@ -5113,11 +5103,6 @@
 
         function historyReportUnitKey(unit) {
             return String(unit || "").trim().toLocaleUpperCase("vi");
-        }
-
-        function historyClassificationTitle(row) {
-            const cv = row.xyzCv === null ? "CV không xác định" : `CV ${usageReportNumber(row.xyzCv)}`;
-            return `ABC ${row.abc}; XYZ ${row.xyz} — ${row.xyzActiveMonths}/12 tháng có phát sinh, ${cv}`;
         }
 
         function usageReportMonthOf(row) {
@@ -5153,9 +5138,8 @@
             });
         }
 
-        function aggregateUsageReportMaterials(visibleRows, classificationRows, periods, classificationPeriods) {
+        function aggregateUsageReportMaterials(visibleRows, periods) {
             const groups = new Map();
-            const classificationGroups = new Map();
             const periodSet = new Set(periods);
             visibleRows.forEach(row => {
                 if (usageReportIsReworkRow(row)) return;
@@ -5179,60 +5163,7 @@
                 }
                 group[period] += quantity;
             });
-            const aggregatedRows = usageReportAggregateRows(groups, periods);
-            const classificationPeriodSet = new Set(classificationPeriods);
-            classificationRows.forEach(row => {
-                if (usageReportIsReworkRow(row)) return;
-                const code = String(row.ma_vt || "").trim();
-                const period = usageReportMonthOf(row);
-                const quantity = Number(row.sl_xuat);
-                if (!code || !classificationPeriodSet.has(period) || !Number.isFinite(quantity)) return;
-                const unit = historyReportUnitOf(row);
-                const key = JSON.stringify([code, historyReportUnitKey(unit)]);
-                let group = classificationGroups.get(key);
-                if (!group) {
-                    const material = materialMap[code] || {};
-                    group = {
-                        reportKey: key,
-                        ma_vt: code,
-                        ten_vt: String(material.ten_vt || row.ten_vt || "").trim(),
-                        dvt: unit,
-                        total: 0,
-                        average: 0,
-                        movingAverage6: 0,
-                        periods: Object.fromEntries(classificationPeriods.map(month => [month, 0]))
-                    };
-                    classificationGroups.set(key, group);
-                }
-                group.total += quantity;
-                group.periods[period] += quantity;
-            });
-            aggregatedRows.forEach(row => {
-                const classification = classificationGroups.get(row.reportKey) || {
-                    total: 0,
-                    periods: Object.fromEntries(classificationPeriods.map(month => [month, 0]))
-                };
-                row.classificationTotal = classification.total;
-                row.classificationPeriods = classification.periods;
-            });
-            const visibleKeys = new Set(aggregatedRows.map(row => row.reportKey));
-            const rowsForClassification = new Map(aggregatedRows.map(row => [row.reportKey, row]));
-            classificationGroups.forEach((row, key) => {
-                if (!rowsForClassification.has(key)) {
-                    rowsForClassification.set(key, {
-                        ...row,
-                        classificationTotal: row.total,
-                        classificationPeriods: row.periods
-                    });
-                }
-            });
-            return window.ERPHistoryClassification.classifyHistoryRows([...rowsForClassification.values()], classificationPeriods, {
-                abcKeyOf: row => row.reportKey,
-                abcGroupOf: row => historyReportUnitKey(row.dvt),
-                abcValueOf: row => row.classificationTotal,
-                xyzKeyOf: row => row.reportKey,
-                xyzValueOf: (row, period) => row.classificationPeriods[period]
-            }).filter(row => visibleKeys.has(row.reportKey))
+            return usageReportAggregateRows(groups, periods)
                 .sort((a, b) => b.total - a.total
                 || a.ma_vt.localeCompare(b.ma_vt, "vi", { numeric: true })
                 || a.dvt.localeCompare(b.dvt, "vi", { numeric: true }));
@@ -5336,12 +5267,11 @@
 
         function renderUsageReportMain(rows) {
             const periods = usageReportPeriods;
-            const columns = ["ma_vt", "ten_vt", "dvt", "total", "average", "movingAverage6", "abcXyz", ...periods];
+            const columns = ["ma_vt", "ten_vt", "dvt", "total", "average", "movingAverage6", ...periods];
             const headers = [
                 { label: "Mã vật tư" }, { label: "Tên vật tư" }, { label: "ĐVT" },
                 { label: "Tổng cộng", align: "text-right" }, { label: "BQ sử dụng", align: "text-right" },
                 { label: "MA 6 kỳ", align: "text-right" },
-                { label: "ABC-XYZ" },
                 ...periods.map(period => ({ label: period, align: "text-right" }))
             ];
             renderUsageReportDataTable({
@@ -5357,7 +5287,6 @@
                     <td class="p-3">${esc(row.ten_vt)}</td><td class="p-3 whitespace-nowrap">${esc(row.dvt)}</td>
                     <td class="p-3 text-right">${usageReportNumber(row.total)}</td><td class="p-3 text-right">${usageReportNumber(row.average)}</td>
                     <td class="p-3 text-right">${usageReportNumber(row.movingAverage6)}</td>
-                    <td class="p-3 whitespace-nowrap font-semibold" title="${esc(historyClassificationTitle(row))}">${esc(row.abcXyz)}</td>
                     ${periods.map(period => `<td class="p-3 text-right">${usageReportNumber(row[period])}</td>`).join("")}
                 </tr>`
             });
@@ -5418,7 +5347,6 @@
             closeUsageReportDetailModal();
             usageReportSourceRows = [];
             usageReportPeriods = [];
-            usageReportClassificationPeriods = [];
             usageReportMaterialRows = [];
             usageReportDetailRows = [];
             dtDestroy("usageMaterialReport");
@@ -5431,10 +5359,7 @@
                     status.textContent = "Không tải được danh mục vật tư.";
                     return false;
                 }
-                const classificationPeriods = historyClassificationMonthKeys(to);
-                const classificationFrom = `${classificationPeriods[0]}-01`;
-                const loadFrom = from < classificationFrom ? from : classificationFrom;
-                const loadedRows = await loadPartitioned("lich_su_su_dung", loadFrom, to);
+                const loadedRows = await loadPartitioned("lich_su_su_dung", from, to);
                 if (requestId !== usageReportRequestId) return false;
                 if (from !== getDateInput("usageReportFromDate") || to !== getDateInput("usageReportToDate")) {
                     status.textContent = "Khoảng ngày đã thay đổi. Bấm “Xem báo cáo” để tải lại.";
@@ -5446,13 +5371,12 @@
                 });
                 usageReportSourceRows = rows;
                 usageReportPeriods = usageReportMonthKeys(from, to);
-                usageReportClassificationPeriods = classificationPeriods;
-                usageReportMaterialRows = aggregateUsageReportMaterials(rows, loadedRows, usageReportPeriods, classificationPeriods);
+                usageReportMaterialRows = aggregateUsageReportMaterials(rows, usageReportPeriods);
                 document.getElementById("searchUsageReportInput").value = "";
                 document.getElementById("searchUsageReportInput").disabled = false;
                 document.getElementById("exportUsageReportButton").disabled = false;
                 renderUsageReportMain(usageReportMaterialRows);
-                status.textContent = `Đã tải ${rows.length.toLocaleString("vi-VN")} dòng lịch sử, ${usageReportMaterialRows.length.toLocaleString("vi-VN")} mã vật tư/ĐVT (${from} → ${to}); phân loại XYZ theo 12 tháng đến ${to.slice(0, 7)}.`;
+                status.textContent = `Đã tải ${rows.length.toLocaleString("vi-VN")} dòng lịch sử, ${usageReportMaterialRows.length.toLocaleString("vi-VN")} mã vật tư/ĐVT (${from} → ${to}).`;
                 return true;
             } catch (error) {
                 if (requestId === usageReportRequestId) {
@@ -5511,15 +5435,14 @@
             updateUsageReportFooter("usageReportDetailHost", rows, usageReportPeriods);
         }
 
-        function aggregateSalesReportMaterials(visibleRows, classificationRows, periods, classificationPeriods) {
+        function aggregateSalesReportMaterials(visibleRows, periods) {
             const groups = new Map();
-            const classificationGroups = new Map();
             const periodSet = new Set(periods);
-            const classificationPeriodSet = new Set(classificationPeriods);
             visibleRows.forEach(row => {
                 const code = String(row.ma_vt || "").trim();
                 const period = usageReportMonthOf(row);
                 const quantity = Number(row.so_luong || 0);
+                const revenue = netRevOf(row);
                 if (!code || !periodSet.has(period) || !Number.isFinite(quantity)) return;
                 const unit = historyReportUnitOf(row);
                 const key = JSON.stringify([code, historyReportUnitKey(unit)]);
@@ -5531,76 +5454,24 @@
                         ma_vt: code,
                         ten_vt: String(material.ten_vt || row.ten_vt || "").trim(),
                         dvt: unit,
-                        totalQuantity: 0
+                        totalQuantity: 0,
+                        totalRevenue: 0
                     };
                     periods.forEach(month => { group[month] = 0; });
                     groups.set(key, group);
                 }
                 group.totalQuantity += quantity;
+                if (Number.isFinite(revenue)) group.totalRevenue += revenue;
                 group[period] += quantity;
             });
 
-            classificationRows.forEach(row => {
-                const code = String(row.ma_vt || "").trim();
-                const period = usageReportMonthOf(row);
-                const quantity = Number(row.so_luong || 0);
-                const revenue = netRevOf(row);
-                if (!code || !classificationPeriodSet.has(period) || !Number.isFinite(quantity)) return;
-                const unit = historyReportUnitOf(row);
-                const key = JSON.stringify([code, historyReportUnitKey(unit)]);
-                let group = classificationGroups.get(key);
-                if (!group) {
-                    const material = materialMap[code] || {};
-                    group = {
-                        reportKey: key,
-                        ma_vt: code,
-                        ten_vt: String(material.ten_vt || row.ten_vt || "").trim(),
-                        dvt: unit,
-                        classificationRevenue: 0,
-                        periods: Object.fromEntries(classificationPeriods.map(month => [month, 0]))
-                    };
-                    classificationGroups.set(key, group);
-                }
-                if (Number.isFinite(revenue)) group.classificationRevenue += revenue;
-                group.periods[period] += quantity;
-            });
-
-            const aggregatedRows = [...groups.values()].map(group => {
-                const classification = classificationGroups.get(group.reportKey) || {
-                    classificationRevenue: 0,
-                    periods: Object.fromEntries(classificationPeriods.map(month => [month, 0]))
-                };
+            return [...groups.values()].map(group => {
                 const activeValues = periods.map(period => Number(group[period] || 0)).filter(value => value > 0);
                 return {
                     ...group,
-                    classificationRevenue: classification.classificationRevenue,
-                    classificationPeriods: classification.periods,
-                    totalRevenue: classification.classificationRevenue,
                     average: activeValues.length ? activeValues.reduce((sum, value) => sum + value, 0) / activeValues.length : 0
                 };
-            });
-            const visibleKeys = new Set(aggregatedRows.map(row => row.reportKey));
-            const rowsForClassification = new Map(aggregatedRows.map(row => [row.reportKey, row]));
-            classificationGroups.forEach((classification, key) => {
-                if (!rowsForClassification.has(key)) {
-                    rowsForClassification.set(key, {
-                        ...classification,
-                        totalQuantity: 0,
-                        totalRevenue: classification.classificationRevenue,
-                        average: 0,
-                        ...Object.fromEntries(periods.map(period => [period, 0])),
-                        classificationPeriods: classification.periods
-                    });
-                }
-            });
-            return window.ERPHistoryClassification.classifyHistoryRows([...rowsForClassification.values()], classificationPeriods, {
-                abcKeyOf: row => row.ma_vt,
-                abcGroupOf: () => "doanh-thu",
-                abcValueOf: row => row.classificationRevenue,
-                xyzKeyOf: row => row.reportKey,
-                xyzValueOf: (row, period) => row.classificationPeriods[period]
-            }).filter(row => visibleKeys.has(row.reportKey))
-                .sort((a, b) => b.totalRevenue - a.totalRevenue
+            }).sort((a, b) => b.totalRevenue - a.totalRevenue
                 || a.ma_vt.localeCompare(b.ma_vt, "vi", { numeric: true })
                 || a.dvt.localeCompare(b.dvt, "vi", { numeric: true }));
         }
@@ -5609,7 +5480,7 @@
             return `<tr>${columns.map((column, index) => {
                 const align = ["totalRevenue", "totalQuantity", "average", ...salesReportPeriods].includes(column)
                     ? "text-right" : "";
-                return `<td data-sales-report-footer="${esc(index === 0 ? "label" : column)}" class="p-3 ${align}">${index === 0 ? "TỔNG DOANH THU 12 THÁNG" : ""}</td>`;
+                return `<td data-sales-report-footer="${esc(index === 0 ? "label" : column)}" class="p-3 ${align}">${index === 0 ? "TỔNG DT THUẦN" : ""}</td>`;
             }).join("")}</tr>`;
         }
 
@@ -5624,12 +5495,11 @@
         function renderSalesReport(rows) {
             dtDestroy("salesMaterialReport");
             const periods = salesReportPeriods;
-            const columns = ["ma_vt", "ten_vt", "dvt", "totalRevenue", "totalQuantity", "average", "abcXyz", ...periods];
+            const columns = ["ma_vt", "ten_vt", "dvt", "totalRevenue", "totalQuantity", "average", ...periods];
             const headers = [
                 { label: "Mã vật tư" }, { label: "Tên vật tư" }, { label: "ĐVT" },
-                { label: "Doanh thu thuần 12 tháng", align: "text-right" },
+                { label: "DT Thuần", align: "text-right" },
                 { label: "Tổng SL bán", align: "text-right" }, { label: "BQ tháng có bán", align: "text-right" },
-                { label: "ABC-XYZ" },
                 ...periods.map(period => ({ label: period, align: "text-right" }))
             ];
             const host = document.getElementById("salesReportMainHost");
@@ -5653,7 +5523,6 @@
                     <td class="p-3 text-right font-semibold">${formatVND(row.totalRevenue)}</td>
                     <td class="p-3 text-right">${usageReportNumber(row.totalQuantity)}</td>
                     <td class="p-3 text-right">${usageReportNumber(row.average)}</td>
-                    <td class="p-3 whitespace-nowrap font-semibold" title="${esc(historyClassificationTitle(row))}">${esc(row.abcXyz)}</td>
                     ${periods.map(period => `<td class="p-3 text-right">${usageReportNumber(row[period])}</td>`).join("")}
                 </tr>`
             });
@@ -5683,17 +5552,13 @@
             document.getElementById("exportSalesReportButton").disabled = true;
             salesReportRows = [];
             salesReportPeriods = [];
-            salesReportClassificationPeriods = [];
             dtDestroy("salesMaterialReport");
             document.getElementById("salesReportMainHost").innerHTML = "";
 
             try {
-                const classificationPeriods = historyClassificationMonthKeys(to);
-                const classificationFrom = `${classificationPeriods[0]}-01`;
-                const loadFrom = from < classificationFrom ? from : classificationFrom;
                 const [salesRows, returnRows] = await Promise.all([
-                    loadPartitioned("ban_hang_so2", loadFrom, to, false, true),
-                    loadPartitioned("ban_hang_tra_lai_so4", loadFrom, to, false, true)
+                    loadPartitioned("ban_hang_so2", from, to, false, true),
+                    loadPartitioned("ban_hang_tra_lai_so4", from, to, false, true)
                 ]);
                 if (requestId !== salesReportRequestId) return false;
                 if (from !== getDateInput("salesReportFromDate") || to !== getDateInput("salesReportToDate")) {
@@ -5706,13 +5571,12 @@
                     return date >= from && date <= to;
                 });
                 salesReportPeriods = usageReportMonthKeys(from, to);
-                salesReportClassificationPeriods = classificationPeriods;
-                salesReportRows = aggregateSalesReportMaterials(reportRows, allRows, salesReportPeriods, classificationPeriods);
+                salesReportRows = aggregateSalesReportMaterials(reportRows, salesReportPeriods);
                 document.getElementById("searchSalesReportInput").value = "";
                 document.getElementById("searchSalesReportInput").disabled = false;
                 document.getElementById("exportSalesReportButton").disabled = false;
                 renderSalesReport(salesReportRows);
-                status.textContent = `Đã tải ${reportRows.length.toLocaleString("vi-VN")} dòng SO2/SO4, ${salesReportRows.length.toLocaleString("vi-VN")} mã vật tư/ĐVT (${from} → ${to}); phân loại XYZ theo 12 tháng đến ${to.slice(0, 7)}.`;
+                status.textContent = `Đã tải ${reportRows.length.toLocaleString("vi-VN")} dòng SO2/SO4, ${salesReportRows.length.toLocaleString("vi-VN")} mã vật tư/ĐVT (${from} → ${to}).`;
                 return true;
             } catch (error) {
                 if (requestId === salesReportRequestId) {
@@ -7695,17 +7559,16 @@
                                 : row[column], PURCHASE_HISTORY_EXPORT_LABELS);
                 } else if (screen === "sales-report") {
                     const periods = salesReportPeriods;
-                    const columns = ["ma_vt", "ten_vt", "dvt", "totalRevenue", "totalQuantity", "average", "abcXyz", ...periods];
+                    const columns = ["ma_vt", "ten_vt", "dvt", "totalRevenue", "totalQuantity", "average", ...periods];
                     const labels = {
                         ma_vt: "Mã vật tư", ten_vt: "Tên vật tư", dvt: "ĐVT",
-                        totalRevenue: "Doanh thu thuần 12 tháng", totalQuantity: "Tổng SL bán",
-                        average: "BQ tháng có bán", abcXyz: "ABC-XYZ"
+                        totalRevenue: "DT Thuần", totalQuantity: "Tổng SL bán",
+                        average: "BQ tháng có bán"
                     };
                     periods.forEach(period => { labels[period] = period; });
                     title = "Báo cáo lịch sử bán hàng";
                     tableId = "salesMaterialReport";
                     info.push(["Khoảng ngày", `${getDateInput("salesReportFromDate")} → ${getDateInput("salesReportToDate")}`],
-                        ["Phân loại ABC-XYZ", `12 tháng đến ${getDateInput("salesReportToDate").slice(0, 7)}`],
                         ["Từ khóa", document.getElementById("searchSalesReportInput").value.trim()]);
                     table = dtExportTable(tableId, columns, row => row, labels);
                 } else if (screen === "purchase-report") {
@@ -7744,10 +7607,10 @@
                     const periods = usageReportPeriods;
                     const columns = isDetail
                         ? ["ma_sp", "ten_sp", "dvt", "total", "average", "movingAverage6", ...periods]
-                        : ["ma_vt", "ten_vt", "dvt", "total", "average", "movingAverage6", "abcXyz", ...periods];
+                        : ["ma_vt", "ten_vt", "dvt", "total", "average", "movingAverage6", ...periods];
                     const labels = isDetail
                         ? { ma_sp: "Mã SP", ten_sp: "Tên SP", dvt: "ĐVT", total: "Tổng cộng", average: "BQ sử dụng", movingAverage6: "MA 6 kỳ" }
-                        : { ma_vt: "Mã vật tư", ten_vt: "Tên vật tư", dvt: "ĐVT", total: "Tổng cộng", average: "BQ sử dụng", movingAverage6: "MA 6 kỳ", abcXyz: "ABC-XYZ" };
+                        : { ma_vt: "Mã vật tư", ten_vt: "Tên vật tư", dvt: "ĐVT", total: "Tổng cộng", average: "BQ sử dụng", movingAverage6: "MA 6 kỳ" };
                     periods.forEach(period => { labels[period] = period; });
                     title = isDetail ? "Chi tiết sử dụng vật tư" : "Báo cáo lịch sử sử dụng";
                     tableId = isDetail ? "usageProductReport" : "usageMaterialReport";
