@@ -50,7 +50,7 @@
                 </div>
                 <h3 class="text-xl font-bold text-slate-900">Đăng nhập PEROMA ERP</h3>
                 <p class="mt-1 text-xs font-semibold text-blue-700"
-                   title="Phiên bản đang chạy: KD-MH-SX v118">KD-MH-SX v118</p>
+                   title="Phiên bản đang chạy: KD-MH-SX v119">KD-MH-SX v119</p>
                 <p class="text-sm text-slate-500 mt-1">Đăng nhập bằng tài khoản do quản trị viên cấp</p>
             </div>
             <div class="space-y-4">
@@ -87,8 +87,8 @@
                     <div class="flex items-center space-x-2">
                         <h1 class="font-bold text-base sm:text-lg text-slate-900 truncate">KHSX Manager</h1>
                         <span class="inline-flex shrink-0 items-center rounded-full bg-blue-50 px-2 py-1 text-[10px] font-semibold text-blue-700"
-                              title="Phiên bản đang chạy: KD-MH-SX v118"
-                              aria-label="Phiên bản đang chạy: KD-MH-SX v118">v118</span>
+                              title="Phiên bản đang chạy: KD-MH-SX v119"
+                              aria-label="Phiên bản đang chạy: KD-MH-SX v119">v119</span>
                         <button onclick="logout()" class="inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 shrink-0">
                             <i class="fa-solid fa-right-from-bracket"></i><span>Đăng xuất</span>
                         </button>
@@ -1138,6 +1138,7 @@
                     </label>
                     <input id="searchSalesReportInput" oninput="filterSalesReport()" type="search" placeholder="Tìm mã vật tư, tên vật tư, ĐVT..." disabled class="px-3 py-1.5 w-80 max-w-full border border-slate-300 rounded-lg disabled:bg-slate-100 focus:ring-2 focus:ring-blue-500 focus:outline-none">
                     <span id="salesReportStatus" role="status" class="text-[11px] text-slate-500">Chọn khoảng ngày rồi bấm “Xem báo cáo”.</span>
+                    <span class="text-[11px] text-slate-500">Nhấn một dòng vật tư để xem chi tiết theo khách hàng.</span>
                 </div>
                 <div id="salesReportMainHost"></div>
             </div>
@@ -1522,6 +1523,29 @@
         </div>
     </div>
 
+    <div id="salesReportDetailModal" class="fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-[60] hidden flex items-end sm:items-center justify-center sm:p-4" role="dialog" aria-modal="true" aria-labelledby="salesReportDetailTitle" onclick="if(event.target===this)closeSalesReportDetailModal()" onkeydown="if(event.key==='Escape')closeSalesReportDetailModal()">
+        <div class="bg-white w-full sm:max-w-6xl max-h-[92vh] rounded-t-2xl sm:rounded-2xl shadow-2xl flex flex-col">
+            <div class="flex items-center justify-between gap-3 px-4 py-3 border-b border-slate-200">
+                <div class="min-w-0">
+                    <h3 id="salesReportDetailTitle" class="font-bold text-slate-900 text-sm truncate"></h3>
+                    <p class="text-xs text-slate-500">DT thuần, số lượng bán và bình quân theo khách hàng trong khoảng ngày báo cáo.</p>
+                </div>
+                <div class="flex shrink-0 items-center gap-2">
+                    <button type="button" onclick="exportCurrentScreen('salesCustomerReport')" class="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-semibold text-xs whitespace-nowrap">
+                        <i class="fa-solid fa-file-export mr-1"></i>Xuất chi tiết
+                    </button>
+                    <button type="button" onclick="closeSalesReportDetailModal()" aria-label="Đóng" class="w-8 h-8 rounded-lg hover:bg-slate-100 text-slate-500">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+            </div>
+            <div class="overflow-y-auto p-3 sm:p-4 space-y-3">
+                <input id="searchSalesReportDetailInput" oninput="filterSalesReportDetail()" type="search" placeholder="Tìm mã khách hàng, tên khách hàng..." class="px-3 py-1.5 w-80 max-w-full border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                <div id="salesReportDetailHost"></div>
+            </div>
+        </div>
+    </div>
+
     <div id="usageReportDetailModal" class="fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-[60] hidden flex items-end sm:items-center justify-center sm:p-4" role="dialog" aria-modal="true" aria-labelledby="usageReportDetailTitle" onclick="if(event.target===this)closeUsageReportDetailModal()" onkeydown="if(event.key==='Escape')closeUsageReportDetailModal()">
         <div class="bg-white w-full sm:max-w-6xl max-h-[92vh] rounded-t-2xl sm:rounded-2xl shadow-2xl flex flex-col">
             <div class="flex items-center justify-between gap-3 px-4 py-3 border-b border-slate-200">
@@ -1633,7 +1657,11 @@
         let allUsageHistoryData = [];
         let salesReportRequestId = 0;
         let salesReportRows = [];
+        let salesReportSourceRows = [];
         let salesReportPeriods = [];
+        let salesReportCustomerRows = [];
+        let salesReportSelectedMaterial = "";
+        let salesReportDetailTriggerElement = null;
         let usageHistoryRequestId = 0;
         let usageReportRequestId = 0;
         let usageReportSourceRows = [];
@@ -5476,6 +5504,41 @@
                 || a.dvt.localeCompare(b.dvt, "vi", { numeric: true }));
         }
 
+        function aggregateSalesReportCustomers(materialCode, unit, rows, periods) {
+            const groups = new Map();
+            const periodSet = new Set(periods);
+            rows.forEach(row => {
+                if (String(row.ma_vt || "").trim() !== materialCode ||
+                    historyReportUnitKey(historyReportUnitOf(row)) !== historyReportUnitKey(unit)) return;
+                const period = usageReportMonthOf(row);
+                const quantity = Number(row.so_luong || 0);
+                const revenue = netRevOf(row);
+                if (!periodSet.has(period) || !Number.isFinite(quantity)) return;
+                const customerCode = String(row.ma_kh || "").trim() || "(Chưa có mã KH)";
+                const customerName = String(row.ten_kh || "").trim();
+                const key = JSON.stringify([customerCode, customerCode === "(Chưa có mã KH)" ? customerName : ""]);
+                let group = groups.get(key);
+                if (!group) {
+                    group = { reportKey: key, ma_kh: customerCode, ten_kh: customerName, totalQuantity: 0, totalRevenue: 0 };
+                    periods.forEach(month => { group[month] = 0; });
+                    groups.set(key, group);
+                } else if (!group.ten_kh && customerName) {
+                    group.ten_kh = customerName;
+                }
+                group.totalQuantity += quantity;
+                if (Number.isFinite(revenue)) group.totalRevenue += revenue;
+                group[period] += quantity;
+            });
+            return [...groups.values()].map(group => {
+                const activeValues = periods.map(period => Number(group[period] || 0)).filter(value => value > 0);
+                return {
+                    ...group,
+                    average: activeValues.length ? activeValues.reduce((sum, value) => sum + value, 0) / activeValues.length : 0
+                };
+            }).sort((a, b) => b.totalRevenue - a.totalRevenue
+                || a.ma_kh.localeCompare(b.ma_kh, "vi", { numeric: true }));
+        }
+
         function salesReportFooterMarkup(columns) {
             return `<tr>${columns.map((column, index) => {
                 const align = ["totalRevenue", "totalQuantity", "average", ...salesReportPeriods].includes(column)
@@ -5517,7 +5580,7 @@
                 defaultSort: (a, b) => b.totalRevenue - a.totalRevenue
                     || a.ma_vt.localeCompare(b.ma_vt, "vi", { numeric: true }),
                 cols: columns.map(column => row => row[column]),
-                row: row => `<tr class="hover:bg-blue-50 transition">
+                row: row => `<tr data-sales-report-material-row="${esc(row.ma_vt)}" data-sales-report-unit="${esc(row.dvt)}" class="hover:bg-blue-50 transition cursor-pointer">
                     <td class="p-3 whitespace-nowrap">${matLink(row.ma_vt, row.ma_vt, true)}</td>
                     <td class="p-3">${esc(row.ten_vt)}</td><td class="p-3 whitespace-nowrap">${esc(row.dvt)}</td>
                     <td class="p-3 text-right font-semibold">${formatVND(row.totalRevenue)}</td>
@@ -5532,6 +5595,14 @@
             dtSet("salesMaterialReport", rows);
             dtApplyColumnLayout("salesMaterialReport");
             updateSalesReportFooter("salesReportMainHost", rows);
+            const tbody = DT.salesMaterialReport.tbody;
+            tbody.addEventListener("click", event => {
+                const target = event.target instanceof Element ? event.target.closest("[data-sales-report-material-row]") : null;
+                if (target && tbody.contains(target)) {
+                    toggleSalesReportDetail(target.dataset.salesReportMaterialRow,
+                        target.dataset.salesReportUnit, target.querySelector("a"));
+                }
+            });
         }
 
         async function loadSalesReport() {
@@ -5550,10 +5621,15 @@
             status.textContent = "Đang tải dữ liệu bán hàng SO2/SO4...";
             document.getElementById("searchSalesReportInput").disabled = true;
             document.getElementById("exportSalesReportButton").disabled = true;
+            closeSalesReportDetailModal();
             salesReportRows = [];
+            salesReportSourceRows = [];
             salesReportPeriods = [];
+            salesReportCustomerRows = [];
             dtDestroy("salesMaterialReport");
+            dtDestroy("salesCustomerReport");
             document.getElementById("salesReportMainHost").innerHTML = "";
+            document.getElementById("salesReportDetailHost").innerHTML = "";
 
             try {
                 const [salesRows, returnRows] = await Promise.all([
@@ -5571,6 +5647,7 @@
                     return date >= from && date <= to;
                 });
                 salesReportPeriods = usageReportMonthKeys(from, to);
+                salesReportSourceRows = reportRows;
                 salesReportRows = aggregateSalesReportMaterials(reportRows, salesReportPeriods);
                 document.getElementById("searchSalesReportInput").value = "";
                 document.getElementById("searchSalesReportInput").disabled = false;
@@ -5596,6 +5673,110 @@
                 [row.ma_vt, row.ten_vt, row.dvt].some(value => String(value || "").toLocaleLowerCase("vi").includes(keyword)));
             dtSet("salesMaterialReport", rows);
             updateSalesReportFooter("salesReportMainHost", rows);
+        }
+
+        function salesReportDetailFooterMarkup(columns) {
+            return `<tr>${columns.map((column, index) => {
+                const align = ["totalRevenue", "totalQuantity", "average", ...salesReportPeriods].includes(column)
+                    ? "text-right" : "";
+                return `<td data-sales-customer-footer="${esc(index === 0 ? "label" : column)}" class="p-3 ${align}">${index === 0 ? "TỔNG CỘNG" : ""}</td>`;
+            }).join("")}</tr>`;
+        }
+
+        function updateSalesReportDetailFooter(rows) {
+            const monthlyTotals = Object.fromEntries(salesReportPeriods.map(period => [period, 0]));
+            rows.forEach(row => salesReportPeriods.forEach(period => {
+                monthlyTotals[period] += Number(row[period] || 0);
+            }));
+            const activeMonths = salesReportPeriods.filter(period => monthlyTotals[period] > 0);
+            const values = {
+                totalRevenue: rows.reduce((sum, row) => sum + Number(row.totalRevenue || 0), 0),
+                totalQuantity: rows.reduce((sum, row) => sum + Number(row.totalQuantity || 0), 0),
+                average: activeMonths.length
+                    ? activeMonths.reduce((sum, period) => sum + monthlyTotals[period], 0) / activeMonths.length
+                    : 0,
+                ...monthlyTotals
+            };
+            document.querySelectorAll("#salesReportDetailHost [data-sales-customer-footer]").forEach(cell => {
+                const key = cell.dataset.salesCustomerFooter;
+                if (key === "label") return;
+                cell.textContent = key === "totalRevenue" ? formatVND(values[key]) : usageReportNumber(values[key]);
+            });
+        }
+
+        function renderSalesReportDetail(rows) {
+            dtDestroy("salesCustomerReport");
+            const periods = salesReportPeriods;
+            const columns = ["ma_kh", "ten_kh", "totalRevenue", "totalQuantity", "average", ...periods];
+            const headers = [
+                { label: "Mã khách hàng" }, { label: "Tên khách hàng" },
+                { label: "DT Thuần", align: "text-right" }, { label: "Tổng SL bán", align: "text-right" },
+                { label: "BQ bán", align: "text-right" },
+                ...periods.map(period => ({ label: period, align: "text-right" }))
+            ];
+            document.getElementById("salesReportDetailHost").innerHTML = `<div class="tbl-wrap rounded-xl border border-slate-200">
+                <table class="w-full text-left text-xs text-slate-700">
+                    <thead class="bg-slate-50 uppercase text-[11px] font-bold text-slate-500 border-b border-slate-200">
+                        <tr>${headers.map(header => `<th class="p-3 ${header.align || ""}">${esc(header.label)}</th>`).join("")}</tr>
+                    </thead>
+                    <tbody id="salesReportDetailBody" class="divide-y divide-slate-100"></tbody>
+                    <tfoot class="bg-slate-50 font-bold border-t-2 border-slate-300 text-xs">${salesReportDetailFooterMarkup(columns)}</tfoot>
+                </table>
+            </div>`;
+            dtInit("salesCustomerReport", {
+                tbody: "salesReportDetailBody",
+                defaultSort: (a, b) => b.totalRevenue - a.totalRevenue
+                    || a.ma_kh.localeCompare(b.ma_kh, "vi", { numeric: true }),
+                cols: columns.map(column => row => row[column]),
+                row: row => `<tr class="hover:bg-blue-50 transition">
+                    <td class="p-3 whitespace-nowrap">${esc(row.ma_kh)}</td><td class="p-3">${esc(row.ten_kh)}</td>
+                    <td class="p-3 text-right font-semibold">${formatVND(row.totalRevenue)}</td>
+                    <td class="p-3 text-right">${usageReportNumber(row.totalQuantity)}</td>
+                    <td class="p-3 text-right">${usageReportNumber(row.average)}</td>
+                    ${periods.map(period => `<td class="p-3 text-right">${usageReportNumber(row[period])}</td>`).join("")}
+                </tr>`
+            });
+            DT.salesCustomerReport.pinnedColumns.add(0);
+            dtSet("salesCustomerReport", rows);
+            dtApplyColumnLayout("salesCustomerReport");
+            updateSalesReportDetailFooter(rows);
+        }
+
+        function toggleSalesReportDetail(materialCode, unit, triggerElement) {
+            const modal = document.getElementById("salesReportDetailModal");
+            const selectionKey = JSON.stringify([materialCode, historyReportUnitKey(unit)]);
+            if (!modal.classList.contains("hidden") && salesReportSelectedMaterial === selectionKey) {
+                closeSalesReportDetailModal();
+                return;
+            }
+            salesReportSelectedMaterial = selectionKey;
+            salesReportDetailTriggerElement = triggerElement || document.activeElement;
+            const material = salesReportRows.find(row => row.ma_vt === materialCode &&
+                historyReportUnitKey(row.dvt) === historyReportUnitKey(unit)) || {};
+            document.getElementById("salesReportDetailTitle").textContent =
+                `Chi tiết bán hàng theo khách hàng: ${materialCode}${material.ten_vt ? ` — ${material.ten_vt}` : ""} (${unit})`;
+            document.getElementById("searchSalesReportDetailInput").value = "";
+            salesReportCustomerRows = aggregateSalesReportCustomers(materialCode, unit, salesReportSourceRows, salesReportPeriods);
+            modal.classList.remove("hidden");
+            renderSalesReportDetail(salesReportCustomerRows);
+            document.getElementById("searchSalesReportDetailInput").focus();
+        }
+
+        function closeSalesReportDetailModal() {
+            document.getElementById("salesReportDetailModal").classList.add("hidden");
+            salesReportSelectedMaterial = "";
+            const trigger = salesReportDetailTriggerElement;
+            salesReportDetailTriggerElement = null;
+            if (trigger && document.contains(trigger)) trigger.focus();
+        }
+
+        function filterSalesReportDetail() {
+            if (!DT.salesCustomerReport) return;
+            const keyword = document.getElementById("searchSalesReportDetailInput").value.trim().toLocaleLowerCase("vi");
+            const rows = salesReportCustomerRows.filter(row =>
+                [row.ma_kh, row.ten_kh].some(value => String(value || "").toLocaleLowerCase("vi").includes(keyword)));
+            dtSet("salesCustomerReport", rows);
+            updateSalesReportDetailFooter(rows);
         }
 
         function purchaseReportPrice(amount, quantity) {
@@ -7559,17 +7740,20 @@
                                 : row[column], PURCHASE_HISTORY_EXPORT_LABELS);
                 } else if (screen === "sales-report") {
                     const periods = salesReportPeriods;
-                    const columns = ["ma_vt", "ten_vt", "dvt", "totalRevenue", "totalQuantity", "average", ...periods];
-                    const labels = {
-                        ma_vt: "Mã vật tư", ten_vt: "Tên vật tư", dvt: "ĐVT",
-                        totalRevenue: "DT Thuần", totalQuantity: "Tổng SL bán",
-                        average: "BQ tháng có bán"
-                    };
+                    const isCustomerDetail = tableIdOverride === "salesCustomerReport";
+                    const columns = isCustomerDetail
+                        ? ["ma_kh", "ten_kh", "totalRevenue", "totalQuantity", "average", ...periods]
+                        : ["ma_vt", "ten_vt", "dvt", "totalRevenue", "totalQuantity", "average", ...periods];
+                    const labels = isCustomerDetail
+                        ? { ma_kh: "Mã khách hàng", ten_kh: "Tên khách hàng", totalRevenue: "DT Thuần", totalQuantity: "Tổng SL bán", average: "BQ bán" }
+                        : { ma_vt: "Mã vật tư", ten_vt: "Tên vật tư", dvt: "ĐVT", totalRevenue: "DT Thuần", totalQuantity: "Tổng SL bán", average: "BQ tháng có bán" };
                     periods.forEach(period => { labels[period] = period; });
-                    title = "Báo cáo lịch sử bán hàng";
-                    tableId = "salesMaterialReport";
+                    title = isCustomerDetail ? "Chi tiết bán hàng theo khách hàng" : "Báo cáo lịch sử bán hàng";
+                    tableId = isCustomerDetail ? "salesCustomerReport" : "salesMaterialReport";
                     info.push(["Khoảng ngày", `${getDateInput("salesReportFromDate")} → ${getDateInput("salesReportToDate")}`],
-                        ["Từ khóa", document.getElementById("searchSalesReportInput").value.trim()]);
+                        ...(isCustomerDetail ? [["Vật tư", `${salesReportSelectedMaterial}`]] : []),
+                        ["Từ khóa", document.getElementById(isCustomerDetail
+                            ? "searchSalesReportDetailInput" : "searchSalesReportInput").value.trim()]);
                     table = dtExportTable(tableId, columns, row => row, labels);
                 } else if (screen === "purchase-report") {
                     const isDetail = tableIdOverride === "purchaseVendorReport";
