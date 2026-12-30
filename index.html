@@ -121,7 +121,7 @@
                 </div>
                 <h3 class="text-xl font-bold text-slate-900">Đăng nhập PEROMA ERP</h3>
                 <p class="mt-1 text-xs font-semibold text-blue-700"
-                   title="Phiên bản đang chạy: KD-MH-SX v127">KD-MH-SX v127</p>
+                   title="Phiên bản đang chạy: KD-MH-SX v128">KD-MH-SX v128</p>
                 <p class="text-sm text-slate-500 mt-1">Đăng nhập bằng tài khoản do quản trị viên cấp</p>
             </div>
             <div class="space-y-4">
@@ -158,8 +158,8 @@
                     <div class="flex items-center space-x-2">
                         <h1 class="font-bold text-base sm:text-lg text-slate-900 truncate">KHSX Manager</h1>
                         <span class="inline-flex shrink-0 items-center rounded-full bg-blue-50 px-2 py-1 text-[10px] font-semibold text-blue-700"
-                              title="Phiên bản đang chạy: KD-MH-SX v127"
-                              aria-label="Phiên bản đang chạy: KD-MH-SX v127">v127</span>
+                              title="Phiên bản đang chạy: KD-MH-SX v128"
+                              aria-label="Phiên bản đang chạy: KD-MH-SX v128">v128</span>
                         <button onclick="logout()" class="inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 shrink-0">
                             <i class="fa-solid fa-right-from-bracket"></i><span>Đăng xuất</span>
                         </button>
@@ -1271,26 +1271,28 @@
                         </button>
                     </div>
                 </div>
-                <div class="flex flex-wrap items-center gap-2 text-xs">
-                    <label class="flex items-center gap-1.5 font-semibold text-slate-600">
-                        Từ <input type="date" id="usageReportFromDate" class="px-2.5 py-1.5 border border-slate-300 rounded-lg bg-white font-normal">
+                <div class="flex flex-wrap items-end gap-2 text-xs">
+                    <label class="font-semibold text-slate-600">
+                        Từ <input type="date" id="usageReportFromDate" class="block mt-1 px-2.5 py-1.5 border border-slate-300 rounded-lg bg-white font-normal">
                     </label>
-                    <label class="flex items-center gap-1.5 font-semibold text-slate-600">
-                        đến <input type="date" id="usageReportToDate" class="px-2.5 py-1.5 border border-slate-300 rounded-lg bg-white font-normal">
+                    <label class="font-semibold text-slate-600">
+                        đến <input type="date" id="usageReportToDate" class="block mt-1 px-2.5 py-1.5 border border-slate-300 rounded-lg bg-white font-normal">
                     </label>
                     <input id="searchUsageReportInput" oninput="filterUsageReport()" type="search" placeholder="Tìm mã vật tư, tên vật tư, ĐVT..." disabled class="px-3 py-1.5 w-80 max-w-full border border-slate-300 rounded-lg disabled:bg-slate-100 focus:ring-2 focus:ring-blue-500 focus:outline-none">
                     <label for="usageReportFilterCategory" class="min-w-[160px] flex-1 font-semibold text-slate-600">
                         Nhóm vật tư
-                        <select id="usageReportFilterCategory" onchange="applyUsageReportFilters()" disabled class="block w-full mt-1 border border-slate-300 rounded-lg px-3 py-2 disabled:bg-slate-100">
+                        <select id="usageReportFilterCategory" onchange="applyUsageReportFilters()" disabled class="block w-full mt-1 border border-slate-300 rounded-lg px-3 py-1.5 disabled:bg-slate-100">
                             <option value="">Tất cả</option>
                         </select>
                     </label>
                     <label for="usageReportFilterCategory1" class="min-w-[160px] flex-1 font-semibold text-slate-600">
                         Tên nhóm vật tư 1
-                        <select id="usageReportFilterCategory1" onchange="applyUsageReportFilters()" disabled class="block w-full mt-1 border border-slate-300 rounded-lg px-3 py-2 disabled:bg-slate-100">
+                        <select id="usageReportFilterCategory1" onchange="applyUsageReportFilters()" disabled class="block w-full mt-1 border border-slate-300 rounded-lg px-3 py-1.5 disabled:bg-slate-100">
                             <option value="">Tất cả</option>
                         </select>
                     </label>
+                </div>
+                <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
                     <span id="usageReportStatus" role="status" class="text-[11px] text-slate-500">Chọn khoảng ngày rồi bấm “Xem báo cáo”.</span>
                     <span class="text-[11px] text-slate-500">Nhấn biểu tượng ghim ở tiêu đề cột để cố định khi cuộn ngang; Mã vật tư được ghim sẵn.</span>
                 </div>
@@ -1316,32 +1318,34 @@
                         </button>
                     </div>
                 </div>
-                <div class="flex flex-wrap items-center gap-2 text-xs">
-                    <label class="flex items-center gap-1.5 font-semibold text-slate-600">
-                        Từ <input type="date" id="purchaseReportFromDate" class="px-2.5 py-1.5 border border-slate-300 rounded-lg bg-white font-normal">
+                <div class="flex flex-wrap items-end gap-2 text-xs">
+                    <label class="font-semibold text-slate-600">
+                        Từ <input type="date" id="purchaseReportFromDate" class="block mt-1 px-2.5 py-1.5 border border-slate-300 rounded-lg bg-white font-normal">
                     </label>
-                    <label class="flex items-center gap-1.5 font-semibold text-slate-600">
-                        đến <input type="date" id="purchaseReportToDate" class="px-2.5 py-1.5 border border-slate-300 rounded-lg bg-white font-normal">
+                    <label class="font-semibold text-slate-600">
+                        đến <input type="date" id="purchaseReportToDate" class="block mt-1 px-2.5 py-1.5 border border-slate-300 rounded-lg bg-white font-normal">
                     </label>
                     <input id="searchPurchaseReportInput" oninput="filterPurchaseReport()" type="search" placeholder="Tìm mã vật tư, tên vật tư, ĐVT..." disabled class="px-3 py-1.5 w-80 max-w-full border border-slate-300 rounded-lg disabled:bg-slate-100 focus:ring-2 focus:ring-blue-500 focus:outline-none">
                     <label for="purchaseReportFilterCategory" class="min-w-[160px] flex-1 font-semibold text-slate-600">
                         Nhóm vật tư
-                        <select id="purchaseReportFilterCategory" onchange="applyPurchaseReportFilters()" disabled class="block w-full mt-1 border border-slate-300 rounded-lg px-3 py-2 disabled:bg-slate-100">
+                        <select id="purchaseReportFilterCategory" onchange="applyPurchaseReportFilters()" disabled class="block w-full mt-1 border border-slate-300 rounded-lg px-3 py-1.5 disabled:bg-slate-100">
                             <option value="">Tất cả</option>
                         </select>
                     </label>
                     <label for="purchaseReportFilterCategory1" class="min-w-[160px] flex-1 font-semibold text-slate-600">
                         Tên nhóm vật tư 1
-                        <select id="purchaseReportFilterCategory1" onchange="applyPurchaseReportFilters()" disabled class="block w-full mt-1 border border-slate-300 rounded-lg px-3 py-2 disabled:bg-slate-100">
+                        <select id="purchaseReportFilterCategory1" onchange="applyPurchaseReportFilters()" disabled class="block w-full mt-1 border border-slate-300 rounded-lg px-3 py-1.5 disabled:bg-slate-100">
                             <option value="">Tất cả</option>
                         </select>
                     </label>
                     <label for="purchaseReportFilterSupplier" class="min-w-[200px] flex-1 font-semibold text-slate-600">
                         Tên nhà cung cấp
-                        <select id="purchaseReportFilterSupplier" onchange="applyPurchaseReportFilters()" disabled class="block w-full mt-1 border border-slate-300 rounded-lg px-3 py-2 disabled:bg-slate-100">
+                        <select id="purchaseReportFilterSupplier" onchange="applyPurchaseReportFilters()" disabled class="block w-full mt-1 border border-slate-300 rounded-lg px-3 py-1.5 disabled:bg-slate-100">
                             <option value="">Tất cả</option>
                         </select>
                     </label>
+                </div>
+                <div class="flex flex-col gap-1">
                     <span id="purchaseReportStatus" role="status" class="text-[11px] text-slate-500">Báo cáo tự tải khi mở màn hình; có thể chọn ngày và bấm “Xem báo cáo”.</span>
                     <span class="text-[11px] text-slate-500">Giá tháng là tổng giá trị mua VND / tổng số lượng; SL mua hiển thị bên dưới giá.</span>
                 </div>
@@ -1696,7 +1700,7 @@
             <div class="report-detail-header flex items-center justify-between gap-3 px-4 py-3 border-b border-slate-200">
                 <div class="min-w-0">
                     <h3 id="usageReportDetailTitle" class="font-bold text-slate-900 text-sm truncate"></h3>
-                    <p class="report-detail-header-subtitle text-xs text-slate-500">Số lượng xuất sử dụng theo từng sản phẩm và tháng.</p>
+                    <p class="report-detail-header-subtitle text-xs text-slate-500">Số lượng xuất sử dụng theo mã PTN, ĐVT và tháng.</p>
                 </div>
                 <div class="flex shrink-0 items-center gap-2">
                     <button id="exportUsageReportDetailButton" type="button" onclick="exportCurrentScreen('usageProductReport')" class="report-detail-export px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-semibold text-xs whitespace-nowrap">
@@ -1714,7 +1718,7 @@
                 </div>
             </div>
             <div class="report-detail-content overflow-y-auto p-3 sm:p-4 space-y-3">
-                <input id="searchUsageReportDetailInput" oninput="filterUsageReportDetail()" type="search" placeholder="Tìm mã sản phẩm, tên sản phẩm..." class="shrink-0 px-3 py-1.5 w-80 max-w-full border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                <input id="searchUsageReportDetailInput" oninput="filterUsageReportDetail()" type="search" placeholder="Tìm mã PTN, tên PTN, ĐVT..." class="shrink-0 px-3 py-1.5 w-80 max-w-full border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none">
                 <div id="usageReportDetailHost" class="report-detail-table-host"></div>
             </div>
         </div>
@@ -5401,27 +5405,24 @@
                 const period = usageReportMonthOf(row);
                 const quantity = Number(row.sl_xuat);
                 if (!periodSet.has(period) || !Number.isFinite(quantity)) return;
-                const code = String(row.ma_spct || "").trim();
-                const key = code || "(Chưa có mã SP)";
+                const ptnCode = ptnOf({ ma_vt: row.ma_spct }).trim();
+                const key = ptnCode || "(Chưa có mã PTN)";
                 const groupKey = JSON.stringify([key, historyReportUnitKey(unit)]);
                 let group = groups.get(groupKey);
                 if (!group) {
-                    const product = materialMap[code] || {};
                     group = {
                         reportKey: groupKey,
-                        ma_sp: key,
-                        ten_sp: String(row.ten_spct || product.ten_vt || "").trim(),
+                        ma_ptn: key,
+                        ten_ptn: ptnCode ? ptnName(ptnCode) : "Không tìm thấy tên trong danh mục",
                         dvt: unit
                     };
                     periods.forEach(month => { group[month] = 0; });
                     groups.set(groupKey, group);
-                } else if (!group.ten_sp && row.ten_spct) {
-                    group.ten_sp = String(row.ten_spct).trim();
                 }
                 group[period] += quantity;
             });
             return usageReportAggregateRows(groups, periods)
-                .sort((a, b) => b.total - a.total || a.ma_sp.localeCompare(b.ma_sp, "vi", { numeric: true }));
+                .sort((a, b) => b.total - a.total || a.ma_ptn.localeCompare(b.ma_ptn, "vi", { numeric: true }));
         }
 
         function usageReportFooterMarkup(columns) {
@@ -5561,9 +5562,9 @@
 
         function renderUsageReportDetail(rows) {
             const periods = usageReportPeriods;
-            const columns = ["ma_sp", "ten_sp", "dvt", "total", "average", "movingAverage6", ...periods];
+            const columns = ["ma_ptn", "ten_ptn", "dvt", "total", "average", "movingAverage6", ...periods];
             const headers = [
-                { label: "Mã SP" }, { label: "Tên SP" }, { label: "ĐVT" },
+                { label: "Mã PTN" }, { label: "Tên PTN" }, { label: "ĐVT" },
                 { label: "Tổng cộng", align: "text-right" }, { label: "BQ sử dụng", align: "text-right" },
                 { label: "MA 6 kỳ", align: "text-right" },
                 ...periods.map(period => ({ label: period, align: "text-right" }))
@@ -5577,7 +5578,7 @@
                 rows,
                 keyColumn: "reportKey",
                 renderRow: row => `<tr class="hover:bg-blue-50 transition">
-                    <td class="p-3 whitespace-nowrap">${esc(row.ma_sp)}</td><td class="p-3">${esc(row.ten_sp)}</td><td class="p-3 whitespace-nowrap">${esc(row.dvt)}</td>
+                    <td class="p-3 whitespace-nowrap">${esc(row.ma_ptn)}</td><td class="p-3">${esc(row.ten_ptn)}</td><td class="p-3 whitespace-nowrap">${esc(row.dvt)}</td>
                     <td class="p-3 text-right">${usageReportNumber(row.total)}</td><td class="p-3 text-right">${usageReportNumber(row.average)}</td>
                     <td class="p-3 text-right">${usageReportNumber(row.movingAverage6)}</td>
                     ${periods.map(period => `<td class="p-3 text-right">${usageReportNumber(row[period])}</td>`).join("")}
@@ -5737,7 +5738,7 @@
             if (!DT.usageProductReport) return;
             const keyword = document.getElementById("searchUsageReportDetailInput").value.trim().toLocaleLowerCase("vi");
             const rows = usageReportDetailRows.filter(row => !keyword ||
-                [row.ma_sp, row.ten_sp, row.dvt].some(value => String(value || "").toLocaleLowerCase("vi").includes(keyword)));
+                [row.ma_ptn, row.ten_ptn, row.dvt].some(value => String(value || "").toLocaleLowerCase("vi").includes(keyword)));
             dtSet("usageProductReport", rows);
             updateUsageReportFooter("usageReportDetailHost", rows, usageReportPeriods);
         }
@@ -8167,10 +8168,10 @@
                     const isDetail = tableIdOverride === "usageProductReport";
                     const periods = usageReportPeriods;
                     const columns = isDetail
-                        ? ["ma_sp", "ten_sp", "dvt", "total", "average", "movingAverage6", ...periods]
+                        ? ["ma_ptn", "ten_ptn", "dvt", "total", "average", "movingAverage6", ...periods]
                         : ["ma_vt", "ten_vt", "dvt", "total", "average", "movingAverage6", ...periods];
                     const labels = isDetail
-                        ? { ma_sp: "Mã SP", ten_sp: "Tên SP", dvt: "ĐVT", total: "Tổng cộng", average: "BQ sử dụng", movingAverage6: "MA 6 kỳ" }
+                        ? { ma_ptn: "Mã PTN", ten_ptn: "Tên PTN", dvt: "ĐVT", total: "Tổng cộng", average: "BQ sử dụng", movingAverage6: "MA 6 kỳ" }
                         : { ma_vt: "Mã vật tư", ten_vt: "Tên vật tư", dvt: "ĐVT", total: "Tổng cộng", average: "BQ sử dụng", movingAverage6: "MA 6 kỳ" };
                     periods.forEach(period => { labels[period] = period; });
                     title = isDetail ? "Chi tiết sử dụng vật tư" : "Báo cáo lịch sử sử dụng";
