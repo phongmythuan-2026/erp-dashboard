@@ -619,7 +619,7 @@
                                 </select>
                             </label>
                         </div>
-                        <p class="text-xs text-slate-400 mb-3">Số lượng sau trả lại cộng theo mã PTN; ĐVT lấy từ danh mục mã PTN, không quy đổi. Chạm hoặc di chuột để xem chi tiết.</p>
+                        <p class="text-xs text-slate-400 mb-3">Số lượng sau trả lại cộng theo mã PTN; ĐVT chuẩn lấy từ danh mục mã PTN. Chạm hoặc di chuột để xem chi tiết.</p>
                         <p id="ptnQuantityStatus" class="text-xs text-slate-500 mb-2"></p>
                         <div class="h-[360px] overflow-auto">
                             <div id="ptnQuantityChartContainer" class="relative min-w-[520px] h-[360px]">
@@ -1131,7 +1131,7 @@
                         <h2 class="font-bold text-slate-900 text-base flex items-center gap-2">
                             <i class="fa-solid fa-chart-line text-blue-600"></i><span>Báo cáo lịch sử bán hàng</span>
                         </h2>
-                        <p class="text-xs text-slate-500">Tổng hợp doanh thu và số lượng bán theo mã PTN quy đổi từ SO2/SO4, tháng và ĐVT; tên PTN lấy từ danh mục vật tư. DT Thuần đã trừ hàng trả lại.</p>
+                        <p class="text-xs text-slate-500">Tổng hợp doanh thu và số lượng bán theo mã PTN quy đổi từ SO2/SO4; ĐVT và tên PTN lấy từ danh mục mã PTN. DT Thuần đã trừ hàng trả lại.</p>
                     </div>
                     <div class="flex flex-wrap items-center gap-2">
                         <button id="loadSalesReportButton" type="button" onclick="loadSalesReport()" class="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white rounded-lg font-semibold text-xs flex items-center gap-1.5">
@@ -5139,8 +5139,11 @@
 
         function historyReportUnitOf(row) {
             const code = String(row.ma_vt || "").trim();
+            const ptnMaterial = materialMap[ptnOf(row).trim()] || {};
             const material = materialMap[code] || {};
-            return String(row.dvt || material.dvt || "").trim() || "Chưa có ĐVT";
+            return [ptnMaterial.dvt, row.dvt, material.dvt]
+                .map(unit => String(unit || "").trim())
+                .find(Boolean) || "Chưa có ĐVT";
         }
 
         function historyReportUnitKey(unit) {
