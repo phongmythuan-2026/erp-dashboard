@@ -63,7 +63,7 @@
                 </div>
                 <h3 class="text-xl font-bold text-slate-900">Đăng nhập PEROMA ERP</h3>
                 <p class="mt-1 text-xs font-semibold text-blue-700"
-                   title="Phiên bản đang chạy: KD-MH-SX v120">KD-MH-SX v120</p>
+                   title="Phiên bản đang chạy: KD-MH-SX v121">KD-MH-SX v121</p>
                 <p class="text-sm text-slate-500 mt-1">Đăng nhập bằng tài khoản do quản trị viên cấp</p>
             </div>
             <div class="space-y-4">
@@ -100,8 +100,8 @@
                     <div class="flex items-center space-x-2">
                         <h1 class="font-bold text-base sm:text-lg text-slate-900 truncate">KHSX Manager</h1>
                         <span class="inline-flex shrink-0 items-center rounded-full bg-blue-50 px-2 py-1 text-[10px] font-semibold text-blue-700"
-                              title="Phiên bản đang chạy: KD-MH-SX v120"
-                              aria-label="Phiên bản đang chạy: KD-MH-SX v120">v120</span>
+                              title="Phiên bản đang chạy: KD-MH-SX v121"
+                              aria-label="Phiên bản đang chạy: KD-MH-SX v121">v121</span>
                         <button onclick="logout()" class="inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 shrink-0">
                             <i class="fa-solid fa-right-from-bracket"></i><span>Đăng xuất</span>
                         </button>
@@ -1536,7 +1536,7 @@
         </div>
     </div>
 
-    <div id="salesReportDetailModal" class="fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-[60] hidden flex items-end sm:items-center justify-center sm:p-4" role="dialog" aria-modal="true" aria-labelledby="salesReportDetailTitle" onclick="if(event.target===this)closeSalesReportDetailModal()" onkeydown="if(event.key==='Escape')closeSalesReportDetailModal()">
+    <div id="salesReportDetailModal" class="fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-[60] hidden flex items-end sm:items-center justify-center sm:p-4" role="dialog" aria-modal="true" aria-labelledby="salesReportDetailTitle" onpointerdown="this.dataset.backdropPointerDown = String(event.target === this)" onclick="if(event.target===this && this.dataset.backdropPointerDown==='true')closeSalesReportDetailModal()" onkeydown="if(event.key==='Escape')closeSalesReportDetailModal()">
         <div class="report-detail-resizable bg-white w-full sm:max-w-6xl max-h-[92vh] rounded-t-2xl sm:rounded-2xl shadow-2xl flex flex-col">
             <div class="flex items-center justify-between gap-3 px-4 py-3 border-b border-slate-200">
                 <div class="min-w-0">
@@ -1559,7 +1559,7 @@
         </div>
     </div>
 
-    <div id="usageReportDetailModal" class="fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-[60] hidden flex items-end sm:items-center justify-center sm:p-4" role="dialog" aria-modal="true" aria-labelledby="usageReportDetailTitle" onclick="if(event.target===this)closeUsageReportDetailModal()" onkeydown="if(event.key==='Escape')closeUsageReportDetailModal()">
+    <div id="usageReportDetailModal" class="fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-[60] hidden flex items-end sm:items-center justify-center sm:p-4" role="dialog" aria-modal="true" aria-labelledby="usageReportDetailTitle" onpointerdown="this.dataset.backdropPointerDown = String(event.target === this)" onclick="if(event.target===this && this.dataset.backdropPointerDown==='true')closeUsageReportDetailModal()" onkeydown="if(event.key==='Escape')closeUsageReportDetailModal()">
         <div class="report-detail-resizable bg-white w-full sm:max-w-6xl max-h-[92vh] rounded-t-2xl sm:rounded-2xl shadow-2xl flex flex-col">
             <div class="flex items-center justify-between gap-3 px-4 py-3 border-b border-slate-200">
                 <div class="min-w-0">
@@ -1582,7 +1582,7 @@
         </div>
     </div>
 
-    <div id="purchaseReportDetailModal" class="fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-[60] hidden flex items-end sm:items-center justify-center sm:p-4" role="dialog" aria-modal="true" aria-labelledby="purchaseReportDetailTitle" onclick="if(event.target===this)closePurchaseReportDetailModal()" onkeydown="if(event.key==='Escape')closePurchaseReportDetailModal()">
+    <div id="purchaseReportDetailModal" class="fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-[60] hidden flex items-end sm:items-center justify-center sm:p-4" role="dialog" aria-modal="true" aria-labelledby="purchaseReportDetailTitle" onpointerdown="this.dataset.backdropPointerDown = String(event.target === this)" onclick="if(event.target===this && this.dataset.backdropPointerDown==='true')closePurchaseReportDetailModal()" onkeydown="if(event.key==='Escape')closePurchaseReportDetailModal()">
         <div class="report-detail-resizable bg-white w-full sm:max-w-6xl max-h-[92vh] rounded-t-2xl sm:rounded-2xl shadow-2xl flex flex-col">
             <div class="flex items-center justify-between gap-3 px-4 py-3 border-b border-slate-200">
                 <div class="min-w-0">
