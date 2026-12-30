@@ -121,7 +121,7 @@
                 </div>
                 <h3 class="text-xl font-bold text-slate-900">Đăng nhập PEROMA ERP</h3>
                 <p class="mt-1 text-xs font-semibold text-blue-700"
-                   title="Phiên bản đang chạy: KD-MH-SX v126">KD-MH-SX v126</p>
+                   title="Phiên bản đang chạy: KD-MH-SX v127">KD-MH-SX v127</p>
                 <p class="text-sm text-slate-500 mt-1">Đăng nhập bằng tài khoản do quản trị viên cấp</p>
             </div>
             <div class="space-y-4">
@@ -158,8 +158,8 @@
                     <div class="flex items-center space-x-2">
                         <h1 class="font-bold text-base sm:text-lg text-slate-900 truncate">KHSX Manager</h1>
                         <span class="inline-flex shrink-0 items-center rounded-full bg-blue-50 px-2 py-1 text-[10px] font-semibold text-blue-700"
-                              title="Phiên bản đang chạy: KD-MH-SX v126"
-                              aria-label="Phiên bản đang chạy: KD-MH-SX v126">v126</span>
+                              title="Phiên bản đang chạy: KD-MH-SX v127"
+                              aria-label="Phiên bản đang chạy: KD-MH-SX v127">v127</span>
                         <button onclick="logout()" class="inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 shrink-0">
                             <i class="fa-solid fa-right-from-bracket"></i><span>Đăng xuất</span>
                         </button>
@@ -1279,6 +1279,18 @@
                         đến <input type="date" id="usageReportToDate" class="px-2.5 py-1.5 border border-slate-300 rounded-lg bg-white font-normal">
                     </label>
                     <input id="searchUsageReportInput" oninput="filterUsageReport()" type="search" placeholder="Tìm mã vật tư, tên vật tư, ĐVT..." disabled class="px-3 py-1.5 w-80 max-w-full border border-slate-300 rounded-lg disabled:bg-slate-100 focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                    <label for="usageReportFilterCategory" class="min-w-[160px] flex-1 font-semibold text-slate-600">
+                        Nhóm vật tư
+                        <select id="usageReportFilterCategory" onchange="applyUsageReportFilters()" disabled class="block w-full mt-1 border border-slate-300 rounded-lg px-3 py-2 disabled:bg-slate-100">
+                            <option value="">Tất cả</option>
+                        </select>
+                    </label>
+                    <label for="usageReportFilterCategory1" class="min-w-[160px] flex-1 font-semibold text-slate-600">
+                        Tên nhóm vật tư 1
+                        <select id="usageReportFilterCategory1" onchange="applyUsageReportFilters()" disabled class="block w-full mt-1 border border-slate-300 rounded-lg px-3 py-2 disabled:bg-slate-100">
+                            <option value="">Tất cả</option>
+                        </select>
+                    </label>
                     <span id="usageReportStatus" role="status" class="text-[11px] text-slate-500">Chọn khoảng ngày rồi bấm “Xem báo cáo”.</span>
                     <span class="text-[11px] text-slate-500">Nhấn biểu tượng ghim ở tiêu đề cột để cố định khi cuộn ngang; Mã vật tư được ghim sẵn.</span>
                 </div>
@@ -1312,6 +1324,24 @@
                         đến <input type="date" id="purchaseReportToDate" class="px-2.5 py-1.5 border border-slate-300 rounded-lg bg-white font-normal">
                     </label>
                     <input id="searchPurchaseReportInput" oninput="filterPurchaseReport()" type="search" placeholder="Tìm mã vật tư, tên vật tư, ĐVT..." disabled class="px-3 py-1.5 w-80 max-w-full border border-slate-300 rounded-lg disabled:bg-slate-100 focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                    <label for="purchaseReportFilterCategory" class="min-w-[160px] flex-1 font-semibold text-slate-600">
+                        Nhóm vật tư
+                        <select id="purchaseReportFilterCategory" onchange="applyPurchaseReportFilters()" disabled class="block w-full mt-1 border border-slate-300 rounded-lg px-3 py-2 disabled:bg-slate-100">
+                            <option value="">Tất cả</option>
+                        </select>
+                    </label>
+                    <label for="purchaseReportFilterCategory1" class="min-w-[160px] flex-1 font-semibold text-slate-600">
+                        Tên nhóm vật tư 1
+                        <select id="purchaseReportFilterCategory1" onchange="applyPurchaseReportFilters()" disabled class="block w-full mt-1 border border-slate-300 rounded-lg px-3 py-2 disabled:bg-slate-100">
+                            <option value="">Tất cả</option>
+                        </select>
+                    </label>
+                    <label for="purchaseReportFilterSupplier" class="min-w-[200px] flex-1 font-semibold text-slate-600">
+                        Tên nhà cung cấp
+                        <select id="purchaseReportFilterSupplier" onchange="applyPurchaseReportFilters()" disabled class="block w-full mt-1 border border-slate-300 rounded-lg px-3 py-2 disabled:bg-slate-100">
+                            <option value="">Tất cả</option>
+                        </select>
+                    </label>
                     <span id="purchaseReportStatus" role="status" class="text-[11px] text-slate-500">Báo cáo tự tải khi mở màn hình; có thể chọn ngày và bấm “Xem báo cáo”.</span>
                     <span class="text-[11px] text-slate-500">Giá tháng là tổng giá trị mua VND / tổng số lượng; SL mua hiển thị bên dưới giá.</span>
                 </div>
@@ -1793,6 +1823,7 @@
         let salesReportDetailTriggerElement = null;
         let usageHistoryRequestId = 0;
         let usageReportRequestId = 0;
+        let usageReportAllRows = [];
         let usageReportSourceRows = [];
         let usageReportPeriods = [];
         let usageReportMaterialRows = [];
@@ -1800,6 +1831,7 @@
         let usageReportSelectedMaterial = "";
         let usageReportDetailTriggerElement = null;
         let purchaseReportRequestId = 0;
+        let purchaseReportAllRows = [];
         let purchaseReportSourceRows = [];
         let purchaseReportPeriods = [];
         let purchaseReportMaterialRows = [];
@@ -3245,6 +3277,10 @@
             return `${name || "(Chưa có tên khách hàng)"}${code ? ` — ${code}` : ""}`;
         }
 
+        function supplierLabel([name, code]) {
+            return `${name || "(Chưa có tên nhà cung cấp)"}${code ? ` — ${code}` : ""}`;
+        }
+
         window.erpProductionRemaining = r => {
             const status = Number(r.trang_thai);
             const type = String(r.Hinh_thuc_sx || "").trim();
@@ -3314,9 +3350,13 @@
             "salesReportFilterBusinessGroup", "salesReportFilterStaff", "salesReportFilterCategory",
             "salesReportFilterCategory1", "salesReportFilterPtn", "salesReportFilterCustomer"
         ];
+        const historyReportFilterIds = [
+            "usageReportFilterCategory", "usageReportFilterCategory1",
+            "purchaseReportFilterCategory", "purchaseReportFilterCategory1", "purchaseReportFilterSupplier"
+        ];
         const searchableSalesFilterIds = [
             "filterBusinessGroup", "filterStaff", "filterCategory", "filterCategory1", "filterPtn", "filterCustomer",
-            ...salesReportFilterIds
+            ...salesReportFilterIds, ...historyReportFilterIds
         ];
         const salesSearchControls = new Map();
         let openSalesSearch = null;
@@ -3329,6 +3369,13 @@
             salesSearchControls.forEach(({ select, input }) => {
                 input.value = select.value ? select.selectedOptions[0].textContent : "";
             });
+        }
+
+        function setSearchableSalesFilterDisabled(id, disabled) {
+            const control = salesSearchControls.get(id);
+            if (!control) return;
+            control.input.disabled = disabled;
+            control.clear.disabled = disabled;
         }
 
         function closeSalesSearch(restore = true) {
@@ -3403,9 +3450,14 @@
                 wrapper.append(input, clear);
                 document.body.appendChild(menu);
                 const control = {
-                    select, input, menu, matches: [], active: -1,
-                    onChange: id.startsWith("salesReportFilter") ? applySalesReportFilters : applyDashboardFilters
+                    select, input, menu, clear, matches: [], active: -1,
+                    onChange: id.startsWith("salesReportFilter") ? applySalesReportFilters
+                        : id.startsWith("usageReportFilter") ? applyUsageReportFilters
+                            : id.startsWith("purchaseReportFilter") ? applyPurchaseReportFilters
+                                : applyDashboardFilters
                 };
+                input.disabled = select.disabled;
+                clear.disabled = select.disabled;
                 salesSearchControls.set(id, control);
                 input.addEventListener("focus", () => {
                     closeSalesSearch();
@@ -5435,6 +5487,42 @@
             });
         }
 
+        function fillHistoryReportFilterOptions(prefix, rows, includeSupplier) {
+            const optionsByFilter = {
+                [`${prefix}FilterCategory`]: rows.map(row => {
+                    const category = String(categoryOf(row));
+                    return [category, category];
+                }),
+                [`${prefix}FilterCategory1`]: rows.map(row => {
+                    const category = String(category1Of(row));
+                    return [category, category];
+                })
+            };
+            if (includeSupplier) {
+                optionsByFilter[`${prefix}FilterSupplier`] = rows.map(row => {
+                    const identity = [String(row.ten_kh || "").trim(), String(row.ma_kh || "").trim()];
+                    return [JSON.stringify(identity), supplierLabel(identity)];
+                }).filter(([value]) => value !== JSON.stringify(["", ""]));
+            }
+            Object.entries(optionsByFilter).forEach(([id, options]) => {
+                const select = document.getElementById(id);
+                const currentValue = select.value;
+                const currentLabel = select.selectedOptions[0] && select.selectedOptions[0].textContent;
+                const uniqueOptions = new Map(options.filter(([value]) => value)
+                    .map(([value, label]) => [String(value), String(label)]));
+                if (currentValue && !uniqueOptions.has(currentValue)) {
+                    uniqueOptions.set(currentValue, currentLabel || currentValue);
+                }
+                select.innerHTML = select.options[0].outerHTML + [...uniqueOptions.entries()]
+                    .sort((a, b) => a[1].localeCompare(b[1], "vi"))
+                    .map(([value, label]) => `<option value="${esc(value)}">${esc(label)}</option>`).join("");
+                select.value = currentValue;
+                select.disabled = false;
+                setSearchableSalesFilterDisabled(id, false);
+            });
+            syncSearchableSalesFilters();
+        }
+
         function renderUsageReportMain(rows) {
             const periods = usageReportPeriods;
             const columns = ["ma_vt", "ten_vt", "dvt", "total", "average", "movingAverage6", ...periods];
@@ -5513,8 +5601,13 @@
             button.disabled = true;
             status.textContent = "Đang tải dữ liệu lịch sử sử dụng...";
             document.getElementById("searchUsageReportInput").disabled = true;
+            ["usageReportFilterCategory", "usageReportFilterCategory1"].forEach(id => {
+                document.getElementById(id).disabled = true;
+                setSearchableSalesFilterDisabled(id, true);
+            });
             document.getElementById("exportUsageReportButton").disabled = true;
             closeUsageReportDetailModal();
+            usageReportAllRows = [];
             usageReportSourceRows = [];
             usageReportPeriods = [];
             usageReportMaterialRows = [];
@@ -5539,14 +5632,13 @@
                     const date = historyReportDateOf(row);
                     return date >= from && date <= to;
                 });
-                usageReportSourceRows = rows;
+                usageReportAllRows = rows;
                 usageReportPeriods = usageReportMonthKeys(from, to);
-                usageReportMaterialRows = aggregateUsageReportMaterials(rows, usageReportPeriods);
+                fillHistoryReportFilterOptions("usageReport", rows, false);
                 document.getElementById("searchUsageReportInput").value = "";
                 document.getElementById("searchUsageReportInput").disabled = false;
                 document.getElementById("exportUsageReportButton").disabled = false;
-                renderUsageReportMain(usageReportMaterialRows);
-                status.textContent = `Đã tải ${rows.length.toLocaleString("vi-VN")} dòng lịch sử, ${usageReportMaterialRows.length.toLocaleString("vi-VN")} mã vật tư/ĐVT (${from} → ${to}).`;
+                applyUsageReportFilters();
                 return true;
             } catch (error) {
                 if (requestId === usageReportRequestId) {
@@ -5557,6 +5649,21 @@
             } finally {
                 if (requestId === usageReportRequestId) button.disabled = false;
             }
+        }
+
+        function applyUsageReportFilters() {
+            if (!Array.isArray(usageReportAllRows)) return;
+            closeUsageReportDetailModal();
+            const selectedCategory = document.getElementById("usageReportFilterCategory").value;
+            const selectedCategory1 = document.getElementById("usageReportFilterCategory1").value;
+            usageReportSourceRows = usageReportAllRows.filter(row =>
+                (!selectedCategory || String(categoryOf(row)) === selectedCategory) &&
+                (!selectedCategory1 || String(category1Of(row)) === selectedCategory1));
+            usageReportMaterialRows = aggregateUsageReportMaterials(usageReportSourceRows, usageReportPeriods);
+            renderUsageReportMain(usageReportMaterialRows);
+            filterUsageReport();
+            document.getElementById("usageReportStatus").textContent =
+                `Đã tải ${usageReportAllRows.length.toLocaleString("vi-VN")} dòng lịch sử; sau lọc còn ${usageReportSourceRows.length.toLocaleString("vi-VN")} dòng, ${usageReportMaterialRows.length.toLocaleString("vi-VN")} mã vật tư/ĐVT (${getDateInput("usageReportFromDate")} → ${getDateInput("usageReportToDate")}).`;
         }
 
         function filterUsageReport() {
@@ -6263,8 +6370,13 @@
             button.disabled = true;
             status.textContent = "Đang tải dữ liệu lịch sử mua hàng...";
             document.getElementById("searchPurchaseReportInput").disabled = true;
+            ["purchaseReportFilterCategory", "purchaseReportFilterCategory1", "purchaseReportFilterSupplier"].forEach(id => {
+                document.getElementById(id).disabled = true;
+                setSearchableSalesFilterDisabled(id, true);
+            });
             document.getElementById("exportPurchaseReportButton").disabled = true;
             closePurchaseReportDetailModal();
+            purchaseReportAllRows = [];
             purchaseReportSourceRows = [];
             purchaseReportPeriods = [];
             purchaseReportMaterialRows = [];
@@ -6274,20 +6386,23 @@
             document.getElementById("purchaseReportMainHost").innerHTML = "";
             document.getElementById("purchaseReportDetailHost").innerHTML = "";
             try {
+                if (!materialsLoaded && !await loadDanhMucVatTu()) {
+                    status.textContent = "Không tải được danh mục vật tư.";
+                    return false;
+                }
                 const rows = await loadPartitioned("lich_su_mua_hang", from, to);
                 if (requestId !== purchaseReportRequestId) return false;
                 if (from !== getDateInput("purchaseReportFromDate") || to !== getDateInput("purchaseReportToDate")) {
                     status.textContent = "Khoảng ngày đã thay đổi. Bấm “Xem báo cáo” để tải lại.";
                     return false;
                 }
-                purchaseReportSourceRows = rows;
+                purchaseReportAllRows = rows;
                 purchaseReportPeriods = usageReportMonthKeys(from, to);
-                purchaseReportMaterialRows = aggregatePurchaseReportMaterials(rows, purchaseReportPeriods);
+                fillHistoryReportFilterOptions("purchaseReport", rows, true);
                 document.getElementById("searchPurchaseReportInput").value = "";
                 document.getElementById("searchPurchaseReportInput").disabled = false;
                 document.getElementById("exportPurchaseReportButton").disabled = false;
-                renderPurchaseReportMain(purchaseReportMaterialRows);
-                status.textContent = `Đã tải ${rows.length.toLocaleString("vi-VN")} dòng lịch sử, ${purchaseReportMaterialRows.length.toLocaleString("vi-VN")} mã vật tư (${from} → ${to}).`;
+                applyPurchaseReportFilters();
                 return true;
             } catch (error) {
                 if (requestId === purchaseReportRequestId) {
@@ -6298,6 +6413,25 @@
             } finally {
                 if (requestId === purchaseReportRequestId) button.disabled = false;
             }
+        }
+
+        function applyPurchaseReportFilters() {
+            if (!Array.isArray(purchaseReportAllRows)) return;
+            closePurchaseReportDetailModal();
+            const selectedCategory = document.getElementById("purchaseReportFilterCategory").value;
+            const selectedCategory1 = document.getElementById("purchaseReportFilterCategory1").value;
+            const selectedSupplier = document.getElementById("purchaseReportFilterSupplier").value;
+            purchaseReportSourceRows = purchaseReportAllRows.filter(row => {
+                const supplier = JSON.stringify([String(row.ten_kh || "").trim(), String(row.ma_kh || "").trim()]);
+                return (!selectedCategory || String(categoryOf(row)) === selectedCategory) &&
+                    (!selectedCategory1 || String(category1Of(row)) === selectedCategory1) &&
+                    (!selectedSupplier || supplier === selectedSupplier);
+            });
+            purchaseReportMaterialRows = aggregatePurchaseReportMaterials(purchaseReportSourceRows, purchaseReportPeriods);
+            renderPurchaseReportMain(purchaseReportMaterialRows);
+            filterPurchaseReport();
+            document.getElementById("purchaseReportStatus").textContent =
+                `Đã tải ${purchaseReportAllRows.length.toLocaleString("vi-VN")} dòng lịch sử; sau lọc còn ${purchaseReportSourceRows.length.toLocaleString("vi-VN")} dòng, ${purchaseReportMaterialRows.length.toLocaleString("vi-VN")} mã vật tư (${getDateInput("purchaseReportFromDate")} → ${getDateInput("purchaseReportToDate")}).`;
         }
 
         function filterPurchaseReport() {
