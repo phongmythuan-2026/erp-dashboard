@@ -37,9 +37,10 @@
         .tbl-scroll tfoot .dt-pinned-cell { background-color: #f8fafc; z-index: 3; }
         .dt-resize-handle { position: absolute; top: 0; right: -3px; z-index: 5; width: 7px; height: 100%; cursor: col-resize; touch-action: none; }
         .dt-resize-handle:hover, .dt-resize-handle:active { background-color: rgba(37, 99, 235, .35); }
+        .report-detail-resizable { width: 100%; max-height: 92vh; }
         @media (min-width: 640px) {
             .report-detail-resizable {
-                width: min(100%, 72rem);
+                width: min(90vw, 72rem);
                 height: min(78vh, 48rem);
                 min-width: 24rem;
                 min-height: 20rem;
@@ -47,8 +48,65 @@
                 max-height: calc(100vh - 2rem);
                 resize: both;
                 overflow: hidden;
+                box-sizing: border-box;
+                flex: 0 1 auto;
             }
-            .report-detail-content { flex: 1; min-height: 0; }
+            .report-detail-content {
+                display: flex;
+                flex-direction: column;
+                flex: 1;
+                min-height: 0;
+                overflow: hidden;
+            }
+            .report-detail-table-host {
+                flex: 1;
+                min-height: 0;
+                min-width: 0;
+            }
+            #salesReportDetailModal .report-detail-table-host > .tbl-scroll,
+            #usageReportDetailModal .report-detail-table-host > .tbl-scroll,
+            #purchaseReportDetailModal .report-detail-table-host > .tbl-scroll {
+                height: 100%;
+                max-height: none;
+            }
+        }
+        .report-detail-modal.is-minimized {
+            align-items: flex-end;
+            justify-content: flex-end;
+            padding: 1rem;
+            background: transparent;
+            backdrop-filter: none;
+            pointer-events: none;
+        }
+        .report-detail-modal.is-minimized .report-detail-window {
+            width: min(22rem, calc(100vw - 2rem)) !important;
+            height: auto !important;
+            min-width: 0 !important;
+            min-height: 0 !important;
+            max-width: calc(100vw - 2rem) !important;
+            max-height: none !important;
+            resize: none !important;
+            border-radius: 0.75rem;
+            pointer-events: auto;
+        }
+        .report-detail-modal.is-minimized .report-detail-content,
+        .report-detail-modal.is-minimized .report-detail-header-subtitle,
+        .report-detail-modal.is-minimized .report-detail-export,
+        .report-detail-modal.is-minimized [data-report-modal-minimize] {
+            display: none;
+        }
+        .report-detail-modal.is-maximized {
+            padding: 0;
+        }
+        .report-detail-modal.is-maximized .report-detail-window {
+            width: 100% !important;
+            height: 100% !important;
+            min-width: 0 !important;
+            min-height: 0 !important;
+            max-width: none !important;
+            max-height: none !important;
+            border-radius: 0;
+            resize: none !important;
         }
     </style>
 </head>
@@ -1536,16 +1594,22 @@
         </div>
     </div>
 
-    <div id="salesReportDetailModal" class="fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-[60] hidden flex items-end sm:items-center justify-center sm:p-4" role="dialog" aria-modal="true" aria-labelledby="salesReportDetailTitle" onpointerdown="this.dataset.backdropPointerDown = String(event.target === this)" onclick="if(event.target===this && this.dataset.backdropPointerDown==='true')closeSalesReportDetailModal()" onkeydown="if(event.key==='Escape')closeSalesReportDetailModal()">
-        <div class="report-detail-resizable bg-white w-full sm:max-w-6xl max-h-[92vh] rounded-t-2xl sm:rounded-2xl shadow-2xl flex flex-col">
-            <div class="flex items-center justify-between gap-3 px-4 py-3 border-b border-slate-200">
+    <div id="salesReportDetailModal" class="report-detail-modal fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-[60] hidden flex items-end sm:items-center justify-center sm:p-4" role="dialog" aria-modal="true" aria-labelledby="salesReportDetailTitle" onpointerdown="this.dataset.backdropPointerDown = String(event.target === this)" onclick="if(event.target===this && this.dataset.backdropPointerDown==='true')closeSalesReportDetailModal()" onkeydown="if(event.key==='Escape')closeSalesReportDetailModal()">
+        <div class="report-detail-window report-detail-resizable bg-white rounded-t-2xl sm:rounded-2xl shadow-2xl flex flex-col">
+            <div class="report-detail-header flex items-center justify-between gap-3 px-4 py-3 border-b border-slate-200">
                 <div class="min-w-0">
                     <h3 id="salesReportDetailTitle" class="font-bold text-slate-900 text-sm truncate"></h3>
-                    <p class="text-xs text-slate-500">DT thuần, số lượng bán và bình quân theo khách hàng trong khoảng ngày báo cáo.</p>
+                    <p class="report-detail-header-subtitle text-xs text-slate-500">DT thuần, số lượng bán và bình quân theo khách hàng trong khoảng ngày báo cáo.</p>
                 </div>
                 <div class="flex shrink-0 items-center gap-2">
-                    <button type="button" onclick="exportCurrentScreen('salesCustomerReport')" class="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-semibold text-xs whitespace-nowrap">
+                    <button type="button" onclick="exportCurrentScreen('salesCustomerReport')" class="report-detail-export px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-semibold text-xs whitespace-nowrap">
                         <i class="fa-solid fa-file-export mr-1"></i>Xuất chi tiết
+                    </button>
+                    <button type="button" onclick="setReportDetailModalState('salesReportDetailModal', 'minimized')" aria-label="Thu nhỏ popup" title="Thu nhỏ" data-report-modal-minimize class="w-8 h-8 rounded-lg hover:bg-slate-100 text-slate-500">
+                        <i class="fa-solid fa-window-minimize"></i>
+                    </button>
+                    <button type="button" onclick="toggleReportDetailModalSize('salesReportDetailModal')" aria-label="Phóng to popup" title="Phóng to" data-report-modal-maximize class="w-8 h-8 rounded-lg hover:bg-slate-100 text-slate-500">
+                        <i class="fa-solid fa-window-maximize"></i>
                     </button>
                     <button type="button" onclick="closeSalesReportDetailModal()" aria-label="Đóng" class="w-8 h-8 rounded-lg hover:bg-slate-100 text-slate-500">
                         <i class="fa-solid fa-xmark"></i>
@@ -1553,22 +1617,28 @@
                 </div>
             </div>
             <div class="report-detail-content overflow-y-auto p-3 sm:p-4 space-y-3">
-                <input id="searchSalesReportDetailInput" oninput="filterSalesReportDetail()" type="search" placeholder="Tìm mã khách hàng, tên khách hàng..." class="px-3 py-1.5 w-80 max-w-full border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none">
-                <div id="salesReportDetailHost"></div>
+                <input id="searchSalesReportDetailInput" oninput="filterSalesReportDetail()" type="search" placeholder="Tìm mã khách hàng, tên khách hàng..." class="shrink-0 px-3 py-1.5 w-80 max-w-full border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                <div id="salesReportDetailHost" class="report-detail-table-host"></div>
             </div>
         </div>
     </div>
 
-    <div id="usageReportDetailModal" class="fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-[60] hidden flex items-end sm:items-center justify-center sm:p-4" role="dialog" aria-modal="true" aria-labelledby="usageReportDetailTitle" onpointerdown="this.dataset.backdropPointerDown = String(event.target === this)" onclick="if(event.target===this && this.dataset.backdropPointerDown==='true')closeUsageReportDetailModal()" onkeydown="if(event.key==='Escape')closeUsageReportDetailModal()">
-        <div class="report-detail-resizable bg-white w-full sm:max-w-6xl max-h-[92vh] rounded-t-2xl sm:rounded-2xl shadow-2xl flex flex-col">
-            <div class="flex items-center justify-between gap-3 px-4 py-3 border-b border-slate-200">
+    <div id="usageReportDetailModal" class="report-detail-modal fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-[60] hidden flex items-end sm:items-center justify-center sm:p-4" role="dialog" aria-modal="true" aria-labelledby="usageReportDetailTitle" onpointerdown="this.dataset.backdropPointerDown = String(event.target === this)" onclick="if(event.target===this && this.dataset.backdropPointerDown==='true')closeUsageReportDetailModal()" onkeydown="if(event.key==='Escape')closeUsageReportDetailModal()">
+        <div class="report-detail-window report-detail-resizable bg-white rounded-t-2xl sm:rounded-2xl shadow-2xl flex flex-col">
+            <div class="report-detail-header flex items-center justify-between gap-3 px-4 py-3 border-b border-slate-200">
                 <div class="min-w-0">
                     <h3 id="usageReportDetailTitle" class="font-bold text-slate-900 text-sm truncate"></h3>
-                    <p class="text-xs text-slate-500">Số lượng xuất sử dụng theo từng sản phẩm và tháng.</p>
+                    <p class="report-detail-header-subtitle text-xs text-slate-500">Số lượng xuất sử dụng theo từng sản phẩm và tháng.</p>
                 </div>
                 <div class="flex shrink-0 items-center gap-2">
-                    <button id="exportUsageReportDetailButton" type="button" onclick="exportCurrentScreen('usageProductReport')" class="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-semibold text-xs whitespace-nowrap">
+                    <button id="exportUsageReportDetailButton" type="button" onclick="exportCurrentScreen('usageProductReport')" class="report-detail-export px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-semibold text-xs whitespace-nowrap">
                         <i class="fa-solid fa-file-export mr-1"></i>Xuất chi tiết
+                    </button>
+                    <button type="button" onclick="setReportDetailModalState('usageReportDetailModal', 'minimized')" aria-label="Thu nhỏ popup" title="Thu nhỏ" data-report-modal-minimize class="w-8 h-8 rounded-lg hover:bg-slate-100 text-slate-500">
+                        <i class="fa-solid fa-window-minimize"></i>
+                    </button>
+                    <button type="button" onclick="toggleReportDetailModalSize('usageReportDetailModal')" aria-label="Phóng to popup" title="Phóng to" data-report-modal-maximize class="w-8 h-8 rounded-lg hover:bg-slate-100 text-slate-500">
+                        <i class="fa-solid fa-window-maximize"></i>
                     </button>
                     <button type="button" onclick="closeUsageReportDetailModal()" aria-label="Đóng" class="w-8 h-8 rounded-lg hover:bg-slate-100 text-slate-500">
                         <i class="fa-solid fa-xmark"></i>
@@ -1576,22 +1646,28 @@
                 </div>
             </div>
             <div class="report-detail-content overflow-y-auto p-3 sm:p-4 space-y-3">
-                <input id="searchUsageReportDetailInput" oninput="filterUsageReportDetail()" type="search" placeholder="Tìm mã sản phẩm, tên sản phẩm..." class="px-3 py-1.5 w-80 max-w-full border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none">
-                <div id="usageReportDetailHost"></div>
+                <input id="searchUsageReportDetailInput" oninput="filterUsageReportDetail()" type="search" placeholder="Tìm mã sản phẩm, tên sản phẩm..." class="shrink-0 px-3 py-1.5 w-80 max-w-full border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                <div id="usageReportDetailHost" class="report-detail-table-host"></div>
             </div>
         </div>
     </div>
 
-    <div id="purchaseReportDetailModal" class="fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-[60] hidden flex items-end sm:items-center justify-center sm:p-4" role="dialog" aria-modal="true" aria-labelledby="purchaseReportDetailTitle" onpointerdown="this.dataset.backdropPointerDown = String(event.target === this)" onclick="if(event.target===this && this.dataset.backdropPointerDown==='true')closePurchaseReportDetailModal()" onkeydown="if(event.key==='Escape')closePurchaseReportDetailModal()">
-        <div class="report-detail-resizable bg-white w-full sm:max-w-6xl max-h-[92vh] rounded-t-2xl sm:rounded-2xl shadow-2xl flex flex-col">
-            <div class="flex items-center justify-between gap-3 px-4 py-3 border-b border-slate-200">
+    <div id="purchaseReportDetailModal" class="report-detail-modal fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-[60] hidden flex items-end sm:items-center justify-center sm:p-4" role="dialog" aria-modal="true" aria-labelledby="purchaseReportDetailTitle" onpointerdown="this.dataset.backdropPointerDown = String(event.target === this)" onclick="if(event.target===this && this.dataset.backdropPointerDown==='true')closePurchaseReportDetailModal()" onkeydown="if(event.key==='Escape')closePurchaseReportDetailModal()">
+        <div class="report-detail-window report-detail-resizable bg-white rounded-t-2xl sm:rounded-2xl shadow-2xl flex flex-col">
+            <div class="report-detail-header flex items-center justify-between gap-3 px-4 py-3 border-b border-slate-200">
                 <div class="min-w-0">
                     <h3 id="purchaseReportDetailTitle" class="font-bold text-slate-900 text-sm truncate"></h3>
-                    <p class="text-xs text-slate-500">Giá mua bình quân theo nhà cung cấp và tháng; SL mua hiển thị bên dưới giá.</p>
+                    <p class="report-detail-header-subtitle text-xs text-slate-500">Giá mua bình quân theo nhà cung cấp và tháng; SL mua hiển thị bên dưới giá.</p>
                 </div>
                 <div class="flex shrink-0 items-center gap-2">
-                    <button id="exportPurchaseReportDetailButton" type="button" onclick="exportCurrentScreen('purchaseVendorReport')" class="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-semibold text-xs whitespace-nowrap">
+                    <button id="exportPurchaseReportDetailButton" type="button" onclick="exportCurrentScreen('purchaseVendorReport')" class="report-detail-export px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-semibold text-xs whitespace-nowrap">
                         <i class="fa-solid fa-file-export mr-1"></i>Xuất chi tiết
+                    </button>
+                    <button type="button" onclick="setReportDetailModalState('purchaseReportDetailModal', 'minimized')" aria-label="Thu nhỏ popup" title="Thu nhỏ" data-report-modal-minimize class="w-8 h-8 rounded-lg hover:bg-slate-100 text-slate-500">
+                        <i class="fa-solid fa-window-minimize"></i>
+                    </button>
+                    <button type="button" onclick="toggleReportDetailModalSize('purchaseReportDetailModal')" aria-label="Phóng to popup" title="Phóng to" data-report-modal-maximize class="w-8 h-8 rounded-lg hover:bg-slate-100 text-slate-500">
+                        <i class="fa-solid fa-window-maximize"></i>
                     </button>
                     <button type="button" onclick="closePurchaseReportDetailModal()" aria-label="Đóng" class="w-8 h-8 rounded-lg hover:bg-slate-100 text-slate-500">
                         <i class="fa-solid fa-xmark"></i>
@@ -1599,8 +1675,8 @@
                 </div>
             </div>
             <div class="report-detail-content overflow-y-auto p-3 sm:p-4 space-y-3">
-                <input id="searchPurchaseReportDetailInput" oninput="filterPurchaseReportDetail()" type="search" placeholder="Tìm mã NCC, tên NCC..." class="px-3 py-1.5 w-80 max-w-full border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none">
-                <div id="purchaseReportDetailHost"></div>
+                <input id="searchPurchaseReportDetailInput" oninput="filterPurchaseReportDetail()" type="search" placeholder="Tìm mã NCC, tên NCC..." class="shrink-0 px-3 py-1.5 w-80 max-w-full border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                <div id="purchaseReportDetailHost" class="report-detail-table-host"></div>
             </div>
         </div>
     </div>
@@ -5443,6 +5519,36 @@
             updateUsageReportFooter("usageReportMainHost", rows, usageReportPeriods);
         }
 
+        function setReportDetailModalState(modalId, state) {
+            const modal = document.getElementById(modalId);
+            const minimized = state === "minimized";
+            const maximized = state === "maximized";
+            modal.classList.toggle("is-minimized", minimized);
+            modal.classList.toggle("is-maximized", maximized);
+            modal.setAttribute("aria-modal", String(!minimized));
+            const sizeButton = modal.querySelector("[data-report-modal-maximize]");
+            const restore = minimized || maximized;
+            sizeButton.setAttribute("aria-label", restore ? "Khôi phục popup" : "Phóng to popup");
+            sizeButton.title = restore ? "Khôi phục" : "Phóng to";
+            sizeButton.querySelector("i").className = `fa-solid ${restore ? "fa-window-restore" : "fa-window-maximize"}`;
+        }
+
+        function toggleReportDetailModalSize(modalId) {
+            const modal = document.getElementById(modalId);
+            const restore = modal.classList.contains("is-minimized") || modal.classList.contains("is-maximized");
+            setReportDetailModalState(modalId, restore ? "normal" : "maximized");
+        }
+
+        function showReportDetailModal(modal) {
+            setReportDetailModalState(modal.id, "normal");
+            modal.classList.remove("hidden");
+        }
+
+        function hideReportDetailModal(modal) {
+            setReportDetailModalState(modal.id, "normal");
+            modal.classList.add("hidden");
+        }
+
         function toggleUsageReportDetail(materialCode, unit, triggerElement) {
             const modal = document.getElementById("usageReportDetailModal");
             const selectionKey = JSON.stringify([materialCode, historyReportUnitKey(unit)]);
@@ -5458,13 +5564,13 @@
                 `Chi tiết sử dụng: ${materialCode}${material.ten_vt ? ` — ${material.ten_vt}` : ""} (${unit})`;
             document.getElementById("searchUsageReportDetailInput").value = "";
             usageReportDetailRows = aggregateUsageReportProducts(materialCode, unit, usageReportSourceRows, usageReportPeriods);
-            modal.classList.remove("hidden");
+            showReportDetailModal(modal);
             renderUsageReportDetail(usageReportDetailRows);
             document.getElementById("searchUsageReportDetailInput").focus();
         }
 
         function closeUsageReportDetailModal() {
-            document.getElementById("usageReportDetailModal").classList.add("hidden");
+            hideReportDetailModal(document.getElementById("usageReportDetailModal"));
             usageReportSelectedMaterial = "";
             const trigger = usageReportDetailTriggerElement;
             usageReportDetailTriggerElement = null;
@@ -5778,13 +5884,13 @@
                 `Chi tiết bán hàng theo khách hàng: ${ptnCode}${material.ten_ptn ? ` — ${material.ten_ptn}` : ""} (${unit})`;
             document.getElementById("searchSalesReportDetailInput").value = "";
             salesReportCustomerRows = aggregateSalesReportCustomers(ptnCode, unit, salesReportSourceRows, salesReportPeriods);
-            modal.classList.remove("hidden");
+            showReportDetailModal(modal);
             renderSalesReportDetail(salesReportCustomerRows);
             document.getElementById("searchSalesReportDetailInput").focus();
         }
 
         function closeSalesReportDetailModal() {
-            document.getElementById("salesReportDetailModal").classList.add("hidden");
+            hideReportDetailModal(document.getElementById("salesReportDetailModal"));
             salesReportSelectedMaterial = "";
             salesReportSelectedPtn = "";
             const trigger = salesReportDetailTriggerElement;
@@ -6101,13 +6207,13 @@
                 `Chi tiết mua hàng theo NCC: ${materialCode}${material.ten_vt ? ` — ${material.ten_vt}` : ""}`;
             document.getElementById("searchPurchaseReportDetailInput").value = "";
             purchaseReportDetailRows = aggregatePurchaseReportVendors(materialCode, purchaseReportSourceRows, purchaseReportPeriods);
-            modal.classList.remove("hidden");
+            showReportDetailModal(modal);
             renderPurchaseReportDetail(purchaseReportDetailRows);
             document.getElementById("searchPurchaseReportDetailInput").focus();
         }
 
         function closePurchaseReportDetailModal() {
-            document.getElementById("purchaseReportDetailModal").classList.add("hidden");
+            hideReportDetailModal(document.getElementById("purchaseReportDetailModal"));
             purchaseReportSelectedMaterial = "";
             const trigger = purchaseReportDetailTriggerElement;
             purchaseReportDetailTriggerElement = null;
